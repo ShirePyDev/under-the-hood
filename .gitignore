@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Large or regenerable files. Small results (results/*.json, *.png) stay in git.
+*.pt
+*.ckpt
+*.safetensors
+*.bin
+*.npy
+*.npz
+data/
+out*/
+wandb/
