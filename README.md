@@ -20,12 +20,23 @@ that produces the hidden states, the probe that reads them, and the fine-tunes
 that move them. It also looks at attacks from the defender's side: how prompt
 injections and obfuscated inputs appear in those hidden states.
 
+## Results so far
+
+**Stage 0: ranking versus operating point.** Shifting or rescaling every score
+of a toy detector leaves its AUROC at 0.9204, yet at the frozen 1% threshold the
+false-positive rate moves from 1.13% to 3.48% under one change, and the
+true-positive rate falls from 37% to 4.9% under another. Every measured rate
+agrees with its closed-form Gaussian prediction within sampling error.
+[Details](00_roc_toy/)
+
+![Stage 0: AUROC stays fixed while the false-positive and true-positive rates at the frozen threshold move](00_roc_toy/figures/metrics.png)
+
 ## Stages
 
 | Stage | Question | Status |
 | --- | --- | --- |
-| [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | In progress |
-| [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Not started |
+| [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | Done |
+| [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | In progress |
 | [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does the probe read meaning or only wording? | Not started |
 | [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Not started |
 | 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
@@ -64,3 +75,5 @@ uv sync
 uv run pytest
 uv run python 00_roc_toy/roc_toy.py
 ```
+
+Each stage's README lists the commands that reproduce its results.

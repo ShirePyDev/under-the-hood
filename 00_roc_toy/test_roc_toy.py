@@ -1,4 +1,5 @@
-"""Tests for roc_toy.py. They check how each function behaves, not the Stage 0 results.
+"""Tests for roc_toy.py: how each function behaves, and whether the measured rates
+agree with the closed-form Gaussian predictions.
 
 Run from the repository root:
 
@@ -11,6 +12,7 @@ importing it here does not run the experiment.
 
 import numpy as np
 import pytest
+from scipy.stats import norm
 from sklearn.linear_model import LogisticRegression
 
 import roc_toy
@@ -109,3 +111,22 @@ def test_sanity_false_positive_rate_after_a_shift():
     s_attack = rng.standard_normal(100_000) + 4.0
     _, fpr, _ = roc_toy.rates(s_benign, s_attack, 2.326)
     assert fpr == pytest.approx(0.092, abs=0.004)
+
+
+def test_gaussian_rates_on_known_values():
+    T = norm.isf(0.01)
+    auroc, fpr, tpr = roc_toy.gaussian_rates(0.0, 1.0, 2.0, 1.0, T)
+    assert auroc == pytest.approx(norm.cdf(2 / np.sqrt(2)))
+    assert fpr == pytest.approx(0.01)
+    assert tpr == pytest.approx(norm.sf(T - 2.0))
+
+
+def test_measured_rates_agree_with_the_gaussian_formulas():
+    # With 20,000 inputs per class the standard error is at most about 0.0035
+    # for a rate and 0.002 for AUROC, so these tolerances are about 4 standard errors.
+    _, _, _, measured, predicted = roc_toy.run()
+    for name in roc_toy.CHANGES:
+        m, p = measured[name], predicted[name]
+        assert m["auroc"] == pytest.approx(p["auroc"], abs=0.005)
+        assert m["fpr"] == pytest.approx(p["fpr"], abs=0.004)
+        assert m["tpr"] == pytest.approx(p["tpr"], abs=0.015)

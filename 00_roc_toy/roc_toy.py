@@ -4,7 +4,8 @@ Two Gaussian classes in two dimensions, a logistic-regression detector, and a
 threshold T fixed at a 1% false-positive rate on separate benign calibration
 data. Four changes are then applied to the evaluation data while the detector
 and T stay frozen, and AUROC, the false-positive rate and the true-positive
-rate are measured after each one.
+rate are measured after each one. Because every score is Gaussian, each
+measured rate also has a closed-form prediction, and the two are compared.
 
 Run from the repository root:
 
@@ -16,9 +17,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import PercentFormatter, StrMethodFormatter
+from scipy.stats import norm
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 
+from lab.plots import ATTACK, BENIGN, INK, INK_2, NEUTRAL, save, style_axes
 from lab.record import save_result
 
 SEED = 0
@@ -38,8 +41,6 @@ CHANGES = {
 }
 
 FIGURES = Path(__file__).resolve().parent / "figures"
-INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-BENIGN, ATTACK, BOTH = "#257de0", "#f47230", "#7a7a7a"
 
 
 def make_data(rng):
@@ -84,15 +85,39 @@ def rotate(x, degrees):
     return x @ R.T
 
 
-def run(seed=SEED):
-    """Fit, calibrate, apply the changes and measure.
+def gaussian_rates(m0, sd0, m1, sd1, T):
+    """AUROC, FPR and TPR when benign scores ~ N(m0, sd0²) and attack scores ~ N(m1, sd1²)."""
+    auroc = norm.cdf((m1 - m0) / np.hypot(sd0, sd1))
+    return auroc, norm.sf((T - m0) / sd0), norm.sf((T - m1) / sd1)
 
-    Returns the fitted detector, T, the evaluation scores for every change,
-    and the rates for every change.
+
+def score_moments(w, b):
+    """Mean and standard deviation of the benign and attack scores after every change.
+
+    An input x ~ N(mu, I) gives a score w·x + b ~ N(w·mu + b, |w|²). Returns
+    (m0, sd0, m1, sd1) for each change.
+    """
+    sd = np.linalg.norm(w)
+    m0, m1 = b, w @ ATTACK_MEAN + b
+    m1_rotated = w @ rotate(ATTACK_MEAN[None, :], ROTATION)[0] + b
+    return {
+        "baseline": (m0, sd, m1, sd),
+        "a": (m0 + 1, sd, m1 + 1, sd),
+        "b": (0.5 * m0, 0.5 * sd, 0.5 * m1, 0.5 * sd),
+        "c": (m0 + 1, sd, m1, sd),
+        "d": (m0, sd, m1_rotated, sd),  # N(0, I) is unchanged by a rotation about 0
+    }
+
+
+def run(seed=SEED):
+    """Fit, calibrate, apply the changes, measure, and predict.
+
+    Returns the fitted detector, T, the evaluation scores for every change, the
+    measured rates and the Gaussian predictions.
     """
     x_train, y_train, x_cal, x_benign, x_attack = make_data(np.random.default_rng(seed))
     detector = fit_detector(x_train, y_train)
-    score = detector.decision_function  # s(x) = w.x + b, the log-odds
+    score = detector.decision_function  # s(x) = w·x + b, the log-odds
     T = float(threshold_at_fpr(score(x_cal)))
 
     s_benign, s_attack = score(x_benign), score(x_attack)
@@ -103,36 +128,30 @@ def run(seed=SEED):
         "c": (s_benign + 1, s_attack),
         "d": (score(rotate(x_benign, ROTATION)), score(rotate(x_attack, ROTATION))),
     }
-    results = {}
+    moments = score_moments(detector.coef_[0], detector.intercept_[0])
+    measured, predicted = {}, {}
     for name, (b, a) in scores.items():
-        auroc, fpr, tpr = rates(b, a, T)
-        results[name] = {"auroc": float(auroc), "fpr": float(fpr), "tpr": float(tpr)}
-    return detector, T, scores, results
+        measured[name] = dict(zip(("auroc", "fpr", "tpr"), map(float, rates(b, a, T))))
+        predicted[name] = dict(zip(("auroc", "fpr", "tpr"), map(float, gaussian_rates(*moments[name], T))))
+    return detector, T, scores, measured, predicted
 
 
-def print_table(detector, T, results):
+def print_table(detector, T, measured, predicted):
     w, b = detector.coef_[0], detector.intercept_[0]
     print(f"w = ({w[0]:.3f}, {w[1]:.3f}), b = {b:.3f}, T = {T:.3f}\n")
-    print(f"{'change':<30}{'AUROC':>8}{'FPR':>9}{'TPR':>9}")
-    for name, r in results.items():
+    print(f"{'':<26}{'measured':^26}{'Gaussian formula':^26}")
+    print(f"{'change':<26}" + f"{'AUROC':>8}{'FPR':>9}{'TPR':>9}" * 2)
+    for name in CHANGES:
         label = f"{name}: {CHANGES[name]}" if name == "baseline" else f"({name}) {CHANGES[name]}"
-        print(f"{label:<30}{r['auroc']:>8.4f}{r['fpr']:>9.2%}{r['tpr']:>9.2%}")
-
-
-def _style(ax):
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(AXIS)
-    ax.tick_params(colors=INK_2, length=0, labelsize=9)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
+        row = "".join(f"{r['auroc']:>8.4f}{r['fpr']:>9.3%}{r['tpr']:>9.2%}" for r in (measured[name], predicted[name]))
+        print(f"{label:<26}{row}")
 
 
 def plot_metrics(results, path):
     """Three panels: AUROC, false-positive rate and true-positive rate for every change."""
     names = list(CHANGES)
     panels = [
-        ("auroc", "AUROC", "ranking of attack over benign", BOTH, 1.0, "{:.3f}", StrMethodFormatter("{x:.1f}")),
+        ("auroc", "AUROC", "ranking of attack over benign", NEUTRAL, 1.0, "{:.3f}", StrMethodFormatter("{x:.1f}")),
         ("fpr", "False-positive rate at T", "share of benign inputs flagged", BENIGN, None, "{:.2%}",
          PercentFormatter(1, decimals=0)),
         ("tpr", "True-positive rate at T", "share of attack inputs flagged", ATTACK, 1.0, "{:.0%}",
@@ -153,15 +172,14 @@ def plot_metrics(results, path):
         ax.yaxis.set_major_formatter(axis_fmt)
         ax.set_title(title, loc="left", color=INK, fontsize=11, fontweight="bold", pad=20)
         ax.text(0, 1.035, subtitle, transform=ax.transAxes, color=INK_2, fontsize=9)
-        _style(ax)
+        style_axes(ax)
     caption = "   ".join(f"({k}) {v}" for k, v in CHANGES.items() if k != "baseline")
     fig.text(0.012, 0.02, f"{caption}.   Detector and threshold T frozen; "
              f"{N_EVAL:,} evaluation inputs per class.", color=INK_2, fontsize=8.5)
     fig.suptitle("Stage 0: AUROC and the operating point under four changes", x=0.012, ha="left",
                  color=INK, fontsize=13, fontweight="bold")
     fig.tight_layout(rect=(0, 0.05, 1, 0.98))
-    fig.savefig(path, dpi=200, facecolor="white")
-    plt.close(fig)
+    save(fig, path)
 
 
 def plot_scores(scores, T, results, path):
@@ -183,26 +201,30 @@ def plot_scores(scores, T, results, path):
         ax.text(0.01, 0.97, f"FPR {r['fpr']:.2%}\nTPR {r['tpr']:.1%}", transform=ax.transAxes, va="top",
                 color=INK, fontsize=9)
         ax.set_title(title, loc="left", color=INK, fontsize=11, fontweight="bold")
-        ax.set_xlabel("score s = w.x + b (log-odds)", color=INK_2, fontsize=9)
-        _style(ax)
+        ax.set_xlabel("score s = w·x + b (log-odds)", color=INK_2, fontsize=9)
+        style_axes(ax)
     axes[0].set_ylim(0, peak * 1.3)
     axes[0].set_ylabel("inputs per bin", color=INK_2, fontsize=9)
     axes[1].legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper right")
     fig.suptitle("Stage 0: scores before and after change (a), threshold frozen", x=0.012, ha="left",
                  color=INK, fontsize=13, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
-    fig.savefig(path, dpi=200, facecolor="white")
-    plt.close(fig)
+    save(fig, path)
 
 
 def main():
-    detector, T, scores, results = run()
-    print_table(detector, T, results)
-    values = {"w": detector.coef_[0].tolist(), "b": float(detector.intercept_[0]), "T": T, "results": results}
+    detector, T, scores, measured, predicted = run()
+    print_table(detector, T, measured, predicted)
+    values = {
+        "w": detector.coef_[0].tolist(),
+        "b": float(detector.intercept_[0]),
+        "T": T,
+        "results": measured,
+        "gaussian": predicted,
+    }
     path = save_result("00_roc_toy", "stage0", values, seed=SEED)
-    FIGURES.mkdir(exist_ok=True)
-    plot_metrics(results, FIGURES / "metrics.png")
-    plot_scores(scores, T, results, FIGURES / "scores.png")
+    plot_metrics(measured, FIGURES / "metrics.png")
+    plot_scores(scores, T, measured, FIGURES / "scores.png")
     print(f"\nsaved {path}")
     print(f"saved {FIGURES / 'metrics.png'} and {FIGURES / 'scores.png'}")
 

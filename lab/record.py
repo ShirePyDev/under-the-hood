@@ -38,9 +38,9 @@ def _git(*args: str) -> str:
 
 
 def _uncommitted_changes() -> list[str]:
-    # Saved results are outputs, not code, so they do not count.
+    # Saved results and figures are outputs, not code, so they do not count.
     lines = _git("status", "--porcelain").splitlines()
-    return [line for line in lines if "/results/" not in line]
+    return [line for line in lines if "/results/" not in line and "/figures/" not in line]
 
 
 def _package_versions() -> dict[str, str | None]:

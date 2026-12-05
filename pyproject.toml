@@ -9,6 +9,8 @@ dependencies = [
     "numpy",
     "scikit-learn",
     "scipy",
+    "torch>=2.15.0",
+    "transformers>=5.26.0",
 ]
 
 [build-system]
