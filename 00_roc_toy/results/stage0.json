@@ -1,0 +1,53 @@
+{
+  "stage": "00_roc_toy",
+  "name": "stage0",
+  "values": {
+    "w": [
+      2.0174806454765424,
+      0.08444149572399827
+    ],
+    "b": -2.016421968713786,
+    "T": 2.6886650334243747,
+    "results": {
+      "baseline": {
+        "auroc": 0.9203837875,
+        "fpr": 0.0113,
+        "tpr": 0.36975
+      },
+      "a": {
+        "auroc": 0.9203837875,
+        "fpr": 0.0348,
+        "tpr": 0.5611
+      },
+      "b": {
+        "auroc": 0.9203837875,
+        "fpr": 0.00025,
+        "tpr": 0.04855
+      },
+      "c": {
+        "auroc": 0.854936425,
+        "fpr": 0.0348,
+        "tpr": 0.36975
+      },
+      "d": {
+        "auroc": 0.8934280050000001,
+        "fpr": 0.01075,
+        "tpr": 0.28965
+      }
+    }
+  },
+  "seed": 0,
+  "git_commit": "4e04daf98506b35fe87ca3bfe108b854bd0b40fc",
+  "git_dirty": false,
+  "time_utc": "2026-12-05T09:43:20+00:00",
+  "python": "3.12.12",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2",
+    "torch": null,
+    "transformers": null
+  }
+}
