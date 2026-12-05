@@ -15,23 +15,23 @@ false-positive rate at a 1% threshold from 1.01% to 15.12%, while its AUROC fell
 by only 0.0058 ([arXiv:2611.19216](https://arxiv.org/abs/2611.19216)). The
 ranking survived; the operating point did not.
 
-Here I build the pieces of that pipeline myself: the threshold, the model that
-produces the hidden states, the probe that reads them, and the fine-tunes that
-move them. I also look at attacks from the defender's side: how prompt
+This repository rebuilds the pieces of that pipeline: the threshold, the model
+that produces the hidden states, the probe that reads them, and the fine-tunes
+that move them. It also looks at attacks from the defender's side: how prompt
 injections and obfuscated inputs appear in those hidden states.
 
 ## Stages
 
 | Stage | Question | Status |
 | --- | --- | --- |
-| [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | Not started |
+| [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | In progress |
 | [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Not started |
 | [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does the probe read meaning or only wording? | Not started |
 | [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Not started |
 | 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
 
-Each stage folder has its own README: the question, what to read first, what I
-write by hand, and when the stage counts as done.
+Each stage folder has its own README: the question, the setup, the results,
+the code and what to read.
 
 ## Connection to my published work
 
@@ -47,14 +47,13 @@ write by hand, and when the stage counts as done.
   [code](https://github.com/ShirePyDev/frozen-probe-operating-point).
   Stages 0 and 3 rebuild its mechanism at toy scale.
 
-## How I work here
+## How this repository works
 
-- Before every run, I commit a dated prediction in that stage's `log.md`. After
-  the run I add the result below it, and I never change a committed prediction.
-- Every result is saved with its git commit and random seed (`lab/record.py`).
-- I write the core methods by hand: the threshold, the model, the probe and the
-  score decomposition. Shared helpers, such as result logging, live in `lab/`.
-- When a stage is done, I explain it from memory in [`explain.md`](explain.md).
+- Each stage folder holds its code and the tests for that code. `uv run pytest`
+  checks every function before an experiment runs.
+- Every result is saved with its git commit, random seed and package versions
+  (`lab/record.py`), and experiments run only from a clean commit.
+- Shared helpers live in `lab/`.
 
 ## Setup
 
@@ -62,5 +61,6 @@ Requires [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
+uv run pytest
 uv run python 00_roc_toy/roc_toy.py
 ```
