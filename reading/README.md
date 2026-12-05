@@ -11,6 +11,8 @@ The papers behind each stage.
 | Vaswani et al. (2017). [Attention Is All You Need](https://arxiv.org/abs/1706.03762). NeurIPS. | 1 |
 | Phuong and Hutter (2022). [Formal Algorithms for Transformers](https://arxiv.org/abs/2207.09238). arXiv. | 1 |
 | Elhage et al. (2021). [A Mathematical Framework for Transformer Circuits](https://transformer-circuits.pub/2021/framework/index.html). Transformer Circuits Thread. | 1 |
+| nostalgebraist (2020). [interpreting GPT: the logit lens](https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens). LessWrong. | 1 |
+| Belrose et al. (2023). [Eliciting Latent Predictions from Transformers with the Tuned Lens](https://arxiv.org/abs/2303.08112). arXiv. | 1 |
 | Alain and Bengio (2016). [Understanding intermediate layers using linear classifier probes](https://arxiv.org/abs/1610.01644). arXiv. | 2 |
 | Hewitt and Liang (2019). [Designing and Interpreting Probes with Control Tasks](https://aclanthology.org/D19-1275/). EMNLP-IJCNLP. | 2 |
 | Belinkov (2022). [Probing Classifiers: Promises, Shortcomings, and Advances](https://aclanthology.org/2022.cl-1.7/). Computational Linguistics 48(1):207–219. | 2 |

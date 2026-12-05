@@ -31,25 +31,39 @@ agrees with its closed-form Gaussian prediction within sampling error.
 
 ![Stage 0: AUROC stays fixed while the false-positive and true-positive rates at the frozen threshold move](00_roc_toy/figures/metrics.png)
 
-**Stage 1: where a hidden state comes from.** GPT-2 written out in plain
-PyTorch loads OpenAI's GPT-2 small weights (124,439,808 parameters) and matches
-Hugging Face's implementation to 1.5 × 10⁻⁴ in the logits and 7.6 × 10⁻⁵ in
-every hidden state. Trained from scratch as a 0.8M-parameter character model,
-the same code reaches a held-out loss of 1.90 nats per character on Tiny
-Shakespeare. [Details](01_build_gpt/)
+**Stage 1: where a hidden state comes from.** GPT-2, written out in plain
+PyTorch, loads OpenAI's GPT-2 small weights and matches Hugging Face's
+implementation to 1.5 × 10⁻⁴ in the logits and 7.6 × 10⁻⁵ in every hidden
+state. Reading its residual stream after every block (a logit lens) shows when
+a prediction forms: given "Monday, Tuesday, Wednesday, Thursday,", the middle
+blocks settle on " etc", and " Friday" becomes the top guess only at block 10
+of 12. The same code, trained from scratch as a 0.8M-parameter character
+model, reaches a held-out loss of 1.90 nats per character on Tiny Shakespeare.
+[Details](01_build_gpt/)
+
+![Logit lens on GPT-2 small: the most likely next token after every block, for the prompt "Monday, Tuesday, Wednesday, Thursday,"](01_build_gpt/figures/logit_lens.png)
 
 ## Stages
 
 | Stage | Question | Status |
 | --- | --- | --- |
 | [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | Done |
-| [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | In progress |
+| [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Done |
 | [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does the probe read meaning or only wording? | Not started |
 | [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Not started |
 | 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
 
 Each stage folder has its own README: the question, the setup, the results,
 the code and what to read.
+
+```text
+00_roc_toy/     Stage 0: detector, threshold, Gaussian check, figures
+01_build_gpt/   Stage 1: GPT-2 in PyTorch, training, check against Hugging Face, logit lens
+02_probe_gpt2/  Stage 2 (planned)
+03_drift/       Stage 3 (planned)
+lab/            shared helpers: result logging (record.py) and figure style (plots.py)
+reading/        the papers behind each stage
+```
 
 ## Connection to my published work
 
@@ -75,7 +89,8 @@ the code and what to read.
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and the
+exact package versions in `uv.lock`. No GPU is needed for Stages 0 and 1.
 
 ```bash
 uv sync

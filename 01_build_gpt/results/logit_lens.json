@@ -1,0 +1,246 @@
+{
+  "stage": "01_build_gpt",
+  "name": "logit_lens",
+  "values": {
+    "model": "openai-community/gpt2",
+    "prompt": "Monday, Tuesday, Wednesday, Thursday,",
+    "input_tokens": [
+      "Monday",
+      ",",
+      " Tuesday",
+      ",",
+      " Wednesday",
+      ",",
+      " Thursday",
+      ","
+    ],
+    "final_token": " Friday",
+    "first_layer_on_top": 10,
+    "last_position": [
+      {
+        "layer": 0,
+        "top_token": " mathemat",
+        "top_prob": 0.763412594795227,
+        "final_token_prob": 7.042981547630573e-16
+      },
+      {
+        "layer": 1,
+        "top_token": " which",
+        "top_prob": 0.07854734361171722,
+        "final_token_prob": 2.077621320495382e-05
+      },
+      {
+        "layer": 2,
+        "top_token": " although",
+        "top_prob": 0.06801506876945496,
+        "final_token_prob": 1.2660002539632842e-05
+      },
+      {
+        "layer": 3,
+        "top_token": " etc",
+        "top_prob": 0.17299659550189972,
+        "final_token_prob": 9.89493855740875e-06
+      },
+      {
+        "layer": 4,
+        "top_token": " etc",
+        "top_prob": 0.3093298077583313,
+        "final_token_prob": 1.2545328900159802e-05
+      },
+      {
+        "layer": 5,
+        "top_token": " etc",
+        "top_prob": 0.915088415145874,
+        "final_token_prob": 3.040048341063084e-06
+      },
+      {
+        "layer": 6,
+        "top_token": " etc",
+        "top_prob": 0.9793962240219116,
+        "final_token_prob": 1.9120341676170938e-05
+      },
+      {
+        "layer": 7,
+        "top_token": " etc",
+        "top_prob": 0.9941673278808594,
+        "final_token_prob": 8.676603101775981e-06
+      },
+      {
+        "layer": 8,
+        "top_token": " etc",
+        "top_prob": 0.9971616268157959,
+        "final_token_prob": 2.3483184122596867e-05
+      },
+      {
+        "layer": 9,
+        "top_token": " etc",
+        "top_prob": 0.694560706615448,
+        "final_token_prob": 0.0500221848487854
+      },
+      {
+        "layer": 10,
+        "top_token": " Friday",
+        "top_prob": 0.9479321241378784,
+        "final_token_prob": 0.9479321241378784
+      },
+      {
+        "layer": 11,
+        "top_token": " Friday",
+        "top_prob": 0.988535463809967,
+        "final_token_prob": 0.988535463809967
+      },
+      {
+        "layer": 12,
+        "top_token": " Friday",
+        "top_prob": 0.8968174457550049,
+        "final_token_prob": 0.8968174457550049
+      }
+    ],
+    "top_token_grid": [
+      [
+        "Monday",
+        "theless",
+        " Tuesday",
+        " mathemat",
+        " Wednesday",
+        " mathemat",
+        " Thursday",
+        " mathemat"
+      ],
+      [
+        ",",
+        " which",
+        " night",
+        " which",
+        " night",
+        " which",
+        " night",
+        " which"
+      ],
+      [
+        ",",
+        " which",
+        " night",
+        " which",
+        " night",
+        " which",
+        " night",
+        " although"
+      ],
+      [
+        ",",
+        " which",
+        " night",
+        " release",
+        " night",
+        " release",
+        " night",
+        " etc"
+      ],
+      [
+        ",",
+        " release",
+        " night",
+        " release",
+        " night",
+        " release",
+        " night",
+        " etc"
+      ],
+      [
+        ",",
+        " July",
+        " night",
+        " July",
+        " night",
+        " etc",
+        " night",
+        " etc"
+      ],
+      [
+        ",",
+        " June",
+        " night",
+        " July",
+        " night",
+        " etc",
+        " nights",
+        " etc"
+      ],
+      [
+        ",",
+        " September",
+        " night",
+        " July",
+        " night",
+        " etc",
+        " nights",
+        " etc"
+      ],
+      [
+        ",",
+        " September",
+        " night",
+        " July",
+        ",",
+        " etc",
+        ",",
+        " etc"
+      ],
+      [
+        ",",
+        " September",
+        " night",
+        " Tuesday",
+        ",",
+        " etc",
+        ",",
+        " etc"
+      ],
+      [
+        ",",
+        " September",
+        " night",
+        " Wednesday",
+        ",",
+        " Thursday",
+        ",",
+        " Friday"
+      ],
+      [
+        ",",
+        " July",
+        ",",
+        " Wednesday",
+        ",",
+        " Thursday",
+        ",",
+        " Friday"
+      ],
+      [
+        ",",
+        " May",
+        ",",
+        " Wednesday",
+        ",",
+        " Thursday",
+        ",",
+        " Friday"
+      ]
+    ]
+  },
+  "seed": 0,
+  "git_commit": "0499d481a33c2c72acd877f39199985393b81f8d",
+  "git_dirty": false,
+  "time_utc": "2026-12-05T12:12:52+00:00",
+  "python": "3.12.12",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2",
+    "torch": "2.15.0",
+    "transformers": "5.26.0"
+  }
+}

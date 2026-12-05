@@ -5,7 +5,9 @@
 **Answer.** The residual stream: every block reads it and adds its attention
 and MLP outputs back into it. `model.py` writes GPT-2 out in plain PyTorch,
 reproduces OpenAI's GPT-2 small to within 1.5 × 10⁻⁴ in the logits, and returns
-the residual stream after every block.
+the residual stream after every block. Read through the model's own output
+layer, that stream holds the answer only late: for "Monday, Tuesday, Wednesday,
+Thursday,", " Friday" becomes the top guess at block 10 of 12.
 
 **Why it matters.** My probes read the residual stream at one layer. I cannot
 explain what an update moves until I can build what produces it.
@@ -27,6 +29,48 @@ implementations order the attention arithmetic differently. Hugging Face
 applies the final LayerNorm to its last hidden state but not to the others, so
 `check_gpt2.py` does the same before comparing. All numbers are in
 [`results/gpt2_check.json`](results/gpt2_check.json).
+
+### Logit lens: when the next token becomes readable
+
+The logit lens reads the residual stream after every block through the model's
+own final LayerNorm and unembedding, as if the model stopped there. Each cell
+below is the most likely next token at one position and one layer; the colour
+is its probability.
+
+![Logit lens on GPT-2 small: the most likely next token after every block, for the prompt "Monday, Tuesday, Wednesday, Thursday,"](figures/logit_lens.png)
+
+At the last position, where GPT-2 small predicts " Friday" with probability
+0.90:
+
+| Layer read | Top guess | Its probability | Probability of " Friday" |
+| --- | --- | --- | --- |
+| Embeddings | " mathemat" | 0.76 | 7 × 10⁻¹⁶ |
+| Blocks 1–2 | " which", " although" | 0.08, 0.07 | 2 × 10⁻⁵, 1 × 10⁻⁵ |
+| Blocks 3–8 | " etc" | rising from 0.17 to 0.997 | about 10⁻⁵ |
+| Block 9 | " etc" | 0.69 | 0.05 |
+| Block 10 | " Friday" | 0.95 | 0.95 |
+| Block 11 | " Friday" | 0.99 | 0.99 |
+| Block 12 (output) | " Friday" | 0.90 | 0.90 |
+
+- **The answer forms late.** " Friday" stays near 10⁻⁵ through block 8, reaches
+  0.05 at block 9, and becomes the top guess at block 10.
+- **The middle layers already hold structure.** From block 3 to block 9 the top
+  guess at the last comma is " etc": the model has read "a list goes on" before
+  it knows the next item. After "Tuesday", "Wednesday" and "Thursday", the early
+  and middle layers guess " night", as in "Tuesday night". At the three later
+  commas, the correct next day becomes the top guess at block 10 each time.
+- **The last block lowers the confidence**, from 0.99 after block 11 to 0.90 in
+  the output.
+- **The earliest readings are not predictions.** GPT-2 embeds and unembeds
+  tokens with the same matrix, so at the embeddings the readout mostly returns
+  the input token itself, and for commas an arbitrary token such as " mathemat".
+- **Link to probes.** The logit lens is a fixed linear readout of the residual
+  stream; an activation probe is a learned one. A fixed readout already
+  recovers the answer at block 10, and what is readable changes from layer to
+  layer, so Stage 2 probes every layer rather than one.
+
+One prompt is an illustration, not a measurement across prompts. All numbers
+are in [`results/logit_lens.json`](results/logit_lens.json).
 
 ### A character-level model trained from scratch
 
@@ -84,7 +128,7 @@ uv run python 01_build_gpt/logit_lens.py
 - [x] A character-level model trained on Tiny Shakespeare reaches a held-out loss below 2.0.
 - [x] `model.py` loads the GPT-2 small weights: 124,439,808 parameters, counting the position embeddings and the shared input/output embedding once.
 - [x] On the same input, its logits match Hugging Face's GPT-2 to within 1e-3 in float32. GPT-2 uses the tanh approximation of GELU, so `model.py` must too.
-- [ ] Logit lens: decode the residual stream after every block of GPT-2 small, to see at which layer the next token becomes readable.
+- [x] Logit lens: decode the residual stream after every block of GPT-2 small, to see at which layer the next token becomes readable.
 
 ## Reading
 
@@ -92,3 +136,5 @@ uv run python 01_build_gpt/logit_lens.py
 - Phuong and Hutter (2022). *Formal Algorithms for Transformers.* Algorithms 4 to 6, 10 and 13.
 - Karpathy, nanoGPT `model.py`, and the lecture *Let's build GPT: from scratch, in code, spelled out*.
 - Elhage et al. (2021). *A Mathematical Framework for Transformer Circuits.* The residual-stream sections.
+- nostalgebraist (2020). [*interpreting GPT: the logit lens*](https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens). LessWrong.
+- Belrose et al. (2023). [*Eliciting Latent Predictions from Transformers with the Tuned Lens*](https://arxiv.org/abs/2303.08112). The tuned lens trains a small correction per layer, because the plain logit lens can be unreliable, especially in early layers.
