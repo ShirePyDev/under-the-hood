@@ -1,0 +1,45 @@
+{
+  "stage": "01_build_gpt",
+  "name": "gpt2_check",
+  "values": {
+    "model": "openai-community/gpt2",
+    "text": "A probe reads the residual stream, so first I build the model that writes it.",
+    "n_tokens": 17,
+    "n_params": 124439808,
+    "max_abs_diff": {
+      "logits": 0.000152587890625,
+      "hidden_states": [
+        0.0,
+        1.1444091796875e-05,
+        7.62939453125e-06,
+        4.1961669921875e-05,
+        4.38690185546875e-05,
+        1.71661376953125e-05,
+        2.6702880859375e-05,
+        4.1961669921875e-05,
+        3.814697265625e-05,
+        4.57763671875e-05,
+        6.103515625e-05,
+        7.62939453125e-05,
+        6.103515625e-05
+      ],
+      "same_next_token": true
+    },
+    "tolerance": 0.001,
+    "passed": true
+  },
+  "seed": 0,
+  "git_commit": "7530cb31da59353633ecdbb0758d758aaf6697fa",
+  "git_dirty": false,
+  "time_utc": "2026-12-05T10:47:14+00:00",
+  "python": "3.12.12",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2",
+    "torch": "2.15.0",
+    "transformers": "5.26.0"
+  }
+}
