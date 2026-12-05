@@ -31,6 +31,13 @@ agrees with its closed-form Gaussian prediction within sampling error.
 
 ![Stage 0: AUROC stays fixed while the false-positive and true-positive rates at the frozen threshold move](00_roc_toy/figures/metrics.png)
 
+**Stage 1: where a hidden state comes from.** GPT-2 written out in plain
+PyTorch loads OpenAI's GPT-2 small weights (124,439,808 parameters) and matches
+Hugging Face's implementation to 1.5 × 10⁻⁴ in the logits and 7.6 × 10⁻⁵ in
+every hidden state. Trained from scratch as a 0.8M-parameter character model,
+the same code reaches a held-out loss of 1.90 nats per character on Tiny
+Shakespeare. [Details](01_build_gpt/)
+
 ## Stages
 
 | Stage | Question | Status |
