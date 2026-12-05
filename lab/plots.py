@@ -2,7 +2,7 @@
 
 Colours come from a colour-blind-safe categorical palette. Blue and orange
 always mean benign and attack. Grey is for quantities that belong to neither
-class, and violet is the accent for anything else.
+class. Violet and aqua are the first and second series of anything else.
 """
 
 from pathlib import Path
@@ -17,6 +17,7 @@ BENIGN = "#257de0"
 ATTACK = "#f47230"
 NEUTRAL = "#7a7a7a"
 ACCENT = "#6a4ce2"
+ACCENT_2 = "#00b894"
 
 
 def style_axes(ax):

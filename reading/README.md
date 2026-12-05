@@ -17,7 +17,10 @@ The papers behind each stage.
 | Hewitt and Liang (2019). [Designing and Interpreting Probes with Control Tasks](https://aclanthology.org/D19-1275/). EMNLP-IJCNLP. | 2 |
 | Belinkov (2022). [Probing Classifiers: Promises, Shortcomings, and Advances](https://aclanthology.org/2022.cl-1.7/). Computational Linguistics 48(1):207–219. | 2 |
 | Zou et al. (2023). [Representation Engineering: A Top-Down Approach to AI Transparency](https://arxiv.org/abs/2310.01405). arXiv. | 2 |
-| Abdelnabi et al. (2024). [Get my drift? Catching LLM Task Drift with Activation Deltas](https://arxiv.org/abs/2406.00799). arXiv. | 2, 4 |
+| Abdelnabi et al. (2025). [Get my drift? Catching LLM Task Drift with Activation Deltas](https://arxiv.org/abs/2406.00799). IEEE SaTML. | 2, 4 |
+| Fomin (2026). [When Benchmarks Lie: Evaluating Malicious Prompt Classifiers Under True Distribution Shift](https://arxiv.org/abs/2602.14161). ICLR 2026 Workshop on Agents in the Wild. | 2 |
+| Sun et al. (2024). [Massive Activations in Large Language Models](https://arxiv.org/abs/2402.17762). COLM. | 2 |
+| Li and Liu (2024). [InjecGuard: Benchmarking and Mitigating Over-defense in Prompt Injection Guardrail Models](https://arxiv.org/abs/2410.22770). arXiv. | 2 |
 | Hung et al. (2025). [Attention Tracker: Detecting Prompt Injection Attacks in LLMs](https://aclanthology.org/2025.findings-naacl.123/). Findings of NAACL, pp. 2309–2322. | 2, 4 |
 | Hu et al. (2022). [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685). ICLR. | 3 |
 | Bailey et al. (2026). [Obfuscated Activations Bypass LLM Latent-Space Defenses](https://arxiv.org/abs/2412.09565). ICLR. | 4 |

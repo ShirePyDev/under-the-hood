@@ -80,3 +80,12 @@ def test_generate_appends_tokens_reproducibly():
     assert a.shape == (1, 15)
     assert torch.equal(a[:, :5], start)
     assert torch.equal(a, b)
+
+
+def test_residual_stream_matches_forward():
+    model = GPT(TINY).eval()
+    ids = random_ids(2, 12)
+    _, _, hidden = model(ids)
+    stream = model.residual_stream(ids)
+    assert len(stream) == len(hidden)
+    assert all(torch.equal(a, b) for a, b in zip(stream, hidden))

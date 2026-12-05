@@ -17,10 +17,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import torch
 
+from lab.download import sha256
 from lab.plots import ACCENT, INK, INK_2, NEUTRAL, save, style_axes
 from lab.record import save_result
 from model import GPT, GPTConfig
-from prepare import DATA_FILE, SHA256, sha256
+from prepare import DATA_FILE, SHA256
 
 SEED = 0
 BLOCK_SIZE = 64  # characters of context

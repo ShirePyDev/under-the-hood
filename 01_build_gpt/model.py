@@ -110,6 +110,19 @@ class GPT(nn.Module):
           after the embeddings and after each block. The final LayerNorm is not
           applied to hidden[-1].
         """
+        hidden = self.residual_stream(idx)
+        logits = self.lm_head(self.ln_f(hidden[-1]))
+        loss = None
+        if targets is not None:
+            loss = F.cross_entropy(logits.flatten(0, 1), targets.flatten())
+        return logits, loss, hidden
+
+    def residual_stream(self, idx):
+        """The residual stream for token ids idx (B, T), without computing logits.
+
+        Returns n_layer + 1 tensors of shape (B, T, C): after the embeddings and
+        after each block. The final LayerNorm is not applied.
+        """
         B, T = idx.shape
         assert T <= self.cfg.block_size, f"sequence of {T} tokens is longer than block_size {self.cfg.block_size}"
         positions = torch.arange(T, device=idx.device)
@@ -118,11 +131,7 @@ class GPT(nn.Module):
         for block in self.h:
             x = block(x)
             hidden.append(x)
-        logits = self.lm_head(self.ln_f(x))
-        loss = None
-        if targets is not None:
-            loss = F.cross_entropy(logits.reshape(B * T, -1), targets.reshape(B * T))
-        return logits, loss, hidden
+        return hidden
 
     def num_params(self):
         """Number of parameters, with the tied embedding matrix counted once."""

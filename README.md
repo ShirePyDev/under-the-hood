@@ -49,7 +49,7 @@ model, reaches a held-out loss of 1.90 nats per character on Tiny Shakespeare.
 | --- | --- | --- |
 | [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | Done |
 | [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Done |
-| [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does the probe read meaning or only wording? | Not started |
+| [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does a probe read more than wording and length? | In progress |
 | [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Not started |
 | 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
 
@@ -59,9 +59,9 @@ the code and what to read.
 ```text
 00_roc_toy/     Stage 0: detector, threshold, Gaussian check, figures
 01_build_gpt/   Stage 1: GPT-2 in PyTorch, training, check against Hugging Face, logit lens
-02_probe_gpt2/  Stage 2 (planned)
+02_probe_gpt2/  Stage 2: PIDS-Bench data, GPT-2 activations, probes and references
 03_drift/       Stage 3 (planned)
-lab/            shared helpers: result logging (record.py) and figure style (plots.py)
+lab/            shared helpers: result logging, figure style, thresholds and rates, checked downloads
 reading/        the papers behind each stage
 ```
 
@@ -85,12 +85,14 @@ reading/        the papers behind each stage
   checks every function before an experiment runs.
 - Every result is saved with its git commit, random seed and package versions
   (`lab/record.py`), and experiments run only from a clean commit.
+- Datasets are downloaded at a pinned version, checked against SHA-256
+  checksums, and never committed.
 - Shared helpers live in `lab/`.
 
 ## Setup
 
 Requires [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and the
-exact package versions in `uv.lock`. No GPU is needed for Stages 0 and 1.
+exact package versions in `uv.lock`. No GPU is needed for Stages 0 to 2.
 
 ```bash
 uv sync

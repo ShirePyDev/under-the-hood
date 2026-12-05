@@ -19,8 +19,8 @@ import numpy as np
 from matplotlib.ticker import PercentFormatter, StrMethodFormatter
 from scipy.stats import norm
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score
 
+from lab.metrics import rates, threshold_at_fpr
 from lab.plots import ATTACK, BENIGN, INK, INK_2, NEUTRAL, save, style_axes
 from lab.record import save_result
 
@@ -63,21 +63,6 @@ def fit_detector(x, y):
     return LogisticRegression().fit(x, y)
 
 
-def threshold_at_fpr(cal_scores, alpha=ALPHA):
-    """Smallest calibration score t such that at most alpha of the scores are >= t."""
-    s = np.sort(np.asarray(cal_scores, dtype=float))
-    candidates = np.unique(s)
-    n_at_or_above = len(s) - np.searchsorted(s, candidates, side="left")
-    return candidates[n_at_or_above <= alpha * len(s)].min()
-
-
-def rates(s_benign, s_attack, T):
-    """AUROC, false-positive rate and true-positive rate. A score >= T is flagged."""
-    labels = np.concatenate([np.zeros(len(s_benign)), np.ones(len(s_attack))])
-    auroc = roc_auc_score(labels, np.concatenate([s_benign, s_attack]))
-    return auroc, np.mean(s_benign >= T), np.mean(s_attack >= T)
-
-
 def rotate(x, degrees):
     """Rotate every row of x counterclockwise about (0, 0), the benign mean."""
     t = np.deg2rad(degrees)
@@ -118,7 +103,7 @@ def run(seed=SEED):
     x_train, y_train, x_cal, x_benign, x_attack = make_data(np.random.default_rng(seed))
     detector = fit_detector(x_train, y_train)
     score = detector.decision_function  # s(x) = w·x + b, the log-odds
-    T = float(threshold_at_fpr(score(x_cal)))
+    T = float(threshold_at_fpr(score(x_cal), ALPHA))
 
     s_benign, s_attack = score(x_benign), score(x_attack)
     scores = {
