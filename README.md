@@ -49,9 +49,10 @@ AUROC 0.993 to 0.996 at every layer, and TF-IDF on the raw text nearly matches
 them (0.992). A threshold frozen at 1% false positives shows what AUROC hides:
 on PIDS-Bench's hard-benign prompts, the probe's false-positive rate falls from
 42.0% at the embeddings to 5.9% after block 11, against 24.9% for TF-IDF, while
-it still catches 92.1% of test injections. Length alone catches 30.6%, and on
-Base64-wrapped prompts no probe does clearly better than length.
-[Details](02_probe_gpt2/)
+it still catches 92.1% of test injections. The same probes on a GPT-2 with
+random weights still reach AUROC 0.98 but catch 13 to 26 points fewer
+injections at the threshold. Length alone catches 30.6%, and on Base64-wrapped
+prompts no probe does clearly better than length. [Details](02_probe_gpt2/)
 
 ![Stage 2: AUROC, true-positive rate and hard-benign false-positive rate of linear probes on every layer of GPT-2 small, with TF-IDF and length references](02_probe_gpt2/figures/layers.png)
 

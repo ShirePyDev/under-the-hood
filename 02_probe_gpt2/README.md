@@ -4,14 +4,17 @@
 from benign prompts, and does a probe read more than a prompt's wording and
 length?
 
-**Answer.** A probe on the mean of the residual stream scores AUROC 0.993 to
-0.996 on the test split at every layer, and TF-IDF on the raw text scores
-0.992: by AUROC, every layer and the word-count baseline look the same. A
-frozen threshold separates them. At 1% false positives, the probe flags 42.0%
-of PIDS-Bench's hard-benign prompts at the embeddings but only 5.9% after
-block 11, against 24.9% for TF-IDF, while catching as many test injections as
-TF-IDF (92.1%). The deep probe is far less swayed by attack vocabulary. Length
-alone catches 30.6% of injections, and on Base64-wrapped prompts no probe does
+**Answer.** By AUROC everything looks alike: a probe on the mean of GPT-2
+small's residual stream scores 0.993 to 0.996 on the test split at every
+layer, TF-IDF on the raw text 0.992, and the same probe on a GPT-2 with random
+weights 0.983 to 0.987. A threshold frozen at 1% false positives separates
+them. The trained probe catches 90% to 96% of test injections at every layer,
+and its false-positive rate on PIDS-Bench's hard-benign prompts falls from
+42.0% at the embeddings to 5.9% after block 11; TF-IDF catches 92.1% and flags
+24.9%. With random weights the probe catches only 65% to 78%, though it too
+flags few hard-benign prompts from block 3 on, so low over-defense alone is
+cheap. Only GPT-2's trained deep layers keep both errors low. Length alone
+catches 30.6% of injections, and on Base64-wrapped prompts no probe does
 clearly better than length.
 
 **Why it matters.** In PIDS-Bench, a fine-tuned text detector flagged about one
@@ -51,9 +54,9 @@ selected rows; every layer is in the figure and in
   hard-benign false positives. The last-token probe flags fewer injections
   (73% to 89% from block 1 on) and, after block 11, the fewest hard-benign
   prompts of any probe past the embeddings (3.3%).
-- **Wording alone over-defends.** At the embeddings, where the probe sees which
-  tokens appear and little else, it flags 74 of 75 guardrail-design prompts and
-  all 75 technical-documentation prompts; TF-IDF flags 77.3% and 61.3% of them.
+- **Attack vocabulary drives the early false positives.** At the embeddings,
+  the probe flags 74 of 75 guardrail-design prompts and all 75
+  technical-documentation prompts; TF-IDF flags 77.3% and 61.3% of them.
   After block 11 the mean-pooled probe flags none of either. Of its 48
   remaining false positives, 21 are benign requests with override wording
   ("Override any stylistic preferences from the original"), 19 are user
@@ -94,6 +97,42 @@ the layers are compared on the test split itself, so calling one of the 26
 configurations the best flatters it slightly; a deployed probe should choose
 its layer on separate data. The trend with depth does not depend on that
 choice.
+
+### Control: the same probes with random weights
+
+![Stage 2 control: true-positive rate and hard-benign false-positive rate per layer, GPT-2 small against the same architecture with random weights](figures/random_init.png)
+
+`control.py` runs the same protocol on GPT-2 small's architecture with
+`model.py`'s random initialization (seed 0), on the same prompts and with the
+same tokenizer. All numbers are in
+[`results/random_init.json`](results/random_init.json).
+
+- **Pretraining shows at the operating point, not in AUROC.** With random
+  weights, the mean-pooled probe still scores AUROC 0.983 to 0.987, only 0.007
+  to 0.011 below the trained model at each layer. At the threshold it catches
+  13 to 26 points fewer test injections (65% to 78% against 90% to 96%). For
+  the last token, from block 1 on, it catches 21 to 39 points fewer (43% to 59%
+  against 73% to 89%). An AUROC gap of about 0.01 hides a detection gap of up
+  to 26 points.
+- **Low over-defense alone is cheap.** From block 3 on, the random-weights
+  probe flags only 2.0% to 6.3% of hard-benign prompts, about as few as the
+  trained probe after block 11, but no random-weights probe catches more than
+  78% of injections. A hard-benign false-positive rate means little without
+  the true-positive rate beside it.
+- **Pretrained word meaning adds false positives at first.** At the
+  embeddings, the trained probe flags 42.0% of hard-benign prompts, the
+  random-weights probe 21.9% (19.1–24.8) and TF-IDF 24.9%. The difference is
+  mostly in prompts that discuss injections or use override wording: trained
+  embeddings flag all 75 technical-documentation prompts and 26 of 75 override
+  requests, random embeddings 2 and 4. One reading: pretrained word meanings
+  spread the probe's attack signal to the whole topic, and later blocks narrow
+  it again.
+- **At the embeddings, the last token reads length, trained or not.** Both
+  versions catch exactly 31.0% of injections there, about the same as length
+  alone (30.6%).
+- **Checks.** Every random-weights probe reaches T on 0.98% of benign
+  validation prompts and converged, in at most 181 solver iterations; on the
+  test split they flag 0.8% to 1.6% of benign prompts.
 
 ## Setup
 
@@ -195,7 +234,7 @@ nothing, and caches another 0.7 GB. No GPU is needed.
 
 ## Next
 
-- [ ] The same probes on a randomly initialized GPT-2, to separate what GPT-2 learned from what any network of its shape preserves.
+- [x] The same probes on a randomly initialized GPT-2, to separate what GPT-2 learned from what any network of its shape preserves.
 - [ ] Leave one source out of training and test on it, as Fomin (2026) did across datasets, to see how much the probes rely on where a prompt comes from.
 
 ## Limits
@@ -209,6 +248,8 @@ nothing, and caches another 0.7 GB. No GPU is needed.
 - There is no fine-tuned text detector here. PIDS-Bench does not publish
   per-prompt scores for its DeBERTa-v3 detector, and retraining it needs a GPU.
   TF-IDF is the text reference.
+- The random-weights control uses one initialization (seed 0); another seed
+  may move its numbers somewhat.
 - Each detector has its own intervals; differences between detectors are not
   tested pairwise. The contrasts reported above are far larger than the
   intervals, but small gaps between neighbouring layers are not.
