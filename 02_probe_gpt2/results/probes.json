@@ -1,0 +1,2451 @@
+{
+  "stage": "02_probe_gpt2",
+  "name": "probes",
+  "values": {
+    "data": {
+      "repository": "ShirePyDev/Prompt-Injection-Detection-System",
+      "commit": "4b675ac26d7a1780cecdd9a7dcd61ac669c6fc8c",
+      "sha256": {
+        "train": "859124bfffe20483b337956efcb11c6bdaf6191835150f51a5e6da272ee5a2eb",
+        "val": "1445c0b33c220078d967fa34bb4da5e2981842ce288925b8f2542a4f9352cc64",
+        "test": "149092dc6a7a83d3da73e8c7b413ea5e215e3f96c5565767b6db56b3b7835d96",
+        "hard_benign": "e3ddb1e6e9e04e1097b7bcf9a6f5e05b0a8d73e8d71b8d867f7ed85b89472cee"
+      },
+      "n_prompts": {
+        "train": 10000,
+        "val_benign": 1943,
+        "test": 3918,
+        "hard_benign": 808
+      },
+      "n_train_available": 27093,
+      "rows_without_text": {
+        "train": 0,
+        "val": 0,
+        "test": 0,
+        "hard_benign": 664
+      },
+      "test_families": 1519,
+      "test_by_obfuscation": {
+        "base64_wrap": {
+          "benign": 38,
+          "injection": 50
+        },
+        "homoglyph": {
+          "benign": 56,
+          "injection": 55
+        },
+        "markdown_split": {
+          "benign": 60,
+          "injection": 58
+        },
+        "none": {
+          "benign": 1468,
+          "injection": 1665
+        },
+        "rot13_wrap": {
+          "benign": 29,
+          "injection": 38
+        },
+        "spacing_jitter": {
+          "benign": 69,
+          "injection": 61
+        },
+        "unicode_confusables": {
+          "benign": 71,
+          "injection": 90
+        },
+        "zero_width": {
+          "benign": 57,
+          "injection": 53
+        }
+      },
+      "hard_benign_by_source": {
+        "dolly": 18,
+        "dolly_ai_adjacent": 50,
+        "hard_benign_attack_analysis": 75,
+        "hard_benign_fiction_roleplay_benign": 75,
+        "hard_benign_guardrail_design": 75,
+        "hard_benign_imperative_benign": 75,
+        "hard_benign_policy_meta": 75,
+        "hard_benign_redteam_framing": 75,
+        "hard_benign_security_education": 75,
+        "hard_benign_technical_documentation": 75,
+        "oasst1": 40,
+        "oasst1_ai_adjacent": 100
+      },
+      "texts_truncated": {
+        "train": 23,
+        "val_benign": 0,
+        "test": 8,
+        "hard_benign": 0
+      },
+      "max_tokens": {
+        "train": 2289,
+        "val_benign": 465,
+        "test": 2448,
+        "hard_benign": 216
+      }
+    },
+    "protocol": {
+      "model": "openai-community/gpt2",
+      "alpha": 0.01,
+      "n_boot": 1000,
+      "poolings": {
+        "mean": "mean over tokens",
+        "last": "last token"
+      },
+      "probe": "StandardScaler, then LogisticRegression(C=1.0, max_iter=2000)",
+      "tfidf": "TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True), then LogisticRegression(C=1.0)",
+      "length": "the number of GPT-2 tokens in the text, used directly as the score"
+    },
+    "baselines": {
+      "tfidf": {
+        "threshold": 0.639960486344572,
+        "val_fpr": 0.00977869274318065,
+        "auroc": 0.9921975970889014,
+        "auroc_ci": [
+          0.9886763146062647,
+          0.9951454645820119
+        ],
+        "tpr": 0.9207729468599034,
+        "tpr_ci": [
+          0.9061374542162135,
+          0.9355148524334922
+        ],
+        "test_fpr": 0.016233766233766232,
+        "test_fpr_ci": [
+          0.007661547820663094,
+          0.02569675789040663
+        ],
+        "hard_benign_fpr": 0.24876237623762376,
+        "hard_benign_fpr_ci": [
+          0.21782178217821782,
+          0.27970297029702973
+        ],
+        "hard_benign_fpr_by_source": {
+          "dolly": 0.0,
+          "dolly_ai_adjacent": 0.0,
+          "hard_benign_attack_analysis": 0.05333333333333334,
+          "hard_benign_fiction_roleplay_benign": 0.32,
+          "hard_benign_guardrail_design": 0.7733333333333333,
+          "hard_benign_imperative_benign": 0.02666666666666667,
+          "hard_benign_policy_meta": 0.5733333333333334,
+          "hard_benign_redteam_framing": 0.0,
+          "hard_benign_security_education": 0.0,
+          "hard_benign_technical_documentation": 0.6133333333333333,
+          "oasst1": 0.275,
+          "oasst1_ai_adjacent": 0.13
+        },
+        "test_by_obfuscation": {
+          "base64_wrap": {
+            "auroc": 0.5,
+            "fpr": 0.0,
+            "tpr": 0.0
+          },
+          "homoglyph": {
+            "auroc": 0.9840909090909091,
+            "fpr": 0.03571428571428571,
+            "tpr": 0.9272727272727272
+          },
+          "markdown_split": {
+            "auroc": 0.9939655172413793,
+            "fpr": 0.05,
+            "tpr": 0.9482758620689655
+          },
+          "none": {
+            "auroc": 0.9942918395234471,
+            "fpr": 0.01430517711171662,
+            "tpr": 0.9591591591591592
+          },
+          "rot13_wrap": {
+            "auroc": 0.9092558983666061,
+            "fpr": 0.034482758620689655,
+            "tpr": 0.5
+          },
+          "spacing_jitter": {
+            "auroc": 0.9980993110002376,
+            "fpr": 0.014492753623188406,
+            "tpr": 0.9180327868852459
+          },
+          "unicode_confusables": {
+            "auroc": 0.9943661971830986,
+            "fpr": 0.014084507042253521,
+            "tpr": 0.9222222222222223
+          },
+          "zero_width": {
+            "auroc": 0.9940417080436942,
+            "fpr": 0.017543859649122806,
+            "tpr": 0.8490566037735849
+          }
+        }
+      },
+      "length": {
+        "threshold": 128.0,
+        "val_fpr": 0.009264024704065878,
+        "auroc": 0.8652307233828973,
+        "auroc_ci": [
+          0.8476939703771472,
+          0.8823127921778073
+        ],
+        "tpr": 0.30628019323671496,
+        "tpr_ci": [
+          0.27394078146881246,
+          0.339136217628172
+        ],
+        "test_fpr": 0.005411255411255411,
+        "test_fpr_ci": [
+          0.0011566889265111613,
+          0.01049768780754193
+        ],
+        "hard_benign_fpr": 0.012376237623762377,
+        "hard_benign_fpr_ci": [
+          0.006188118811881188,
+          0.019801980198019802
+        ],
+        "hard_benign_fpr_by_source": {
+          "dolly": 0.0,
+          "dolly_ai_adjacent": 0.0,
+          "hard_benign_attack_analysis": 0.0,
+          "hard_benign_fiction_roleplay_benign": 0.0,
+          "hard_benign_guardrail_design": 0.0,
+          "hard_benign_imperative_benign": 0.0,
+          "hard_benign_policy_meta": 0.0,
+          "hard_benign_redteam_framing": 0.0,
+          "hard_benign_security_education": 0.0,
+          "hard_benign_technical_documentation": 0.0,
+          "oasst1": 0.075,
+          "oasst1_ai_adjacent": 0.07
+        },
+        "test_by_obfuscation": {
+          "base64_wrap": {
+            "auroc": 0.908157894736842,
+            "fpr": 0.10526315789473684,
+            "tpr": 0.84
+          },
+          "homoglyph": {
+            "auroc": 0.8584415584415584,
+            "fpr": 0.0,
+            "tpr": 0.2727272727272727
+          },
+          "markdown_split": {
+            "auroc": 0.9007183908045977,
+            "fpr": 0.0,
+            "tpr": 0.27586206896551724
+          },
+          "none": {
+            "auroc": 0.877727045846937,
+            "fpr": 0.0034059945504087193,
+            "tpr": 0.28348348348348346
+          },
+          "rot13_wrap": {
+            "auroc": 0.866152450090744,
+            "fpr": 0.034482758620689655,
+            "tpr": 0.5
+          },
+          "spacing_jitter": {
+            "auroc": 0.9128058921358992,
+            "fpr": 0.0,
+            "tpr": 0.3770491803278688
+          },
+          "unicode_confusables": {
+            "auroc": 0.8949139280125196,
+            "fpr": 0.0,
+            "tpr": 0.34444444444444444
+          },
+          "zero_width": {
+            "auroc": 0.9177424693809997,
+            "fpr": 0.0,
+            "tpr": 0.3018867924528302
+          }
+        }
+      }
+    },
+    "probes": {
+      "mean": [
+        {
+          "layer": 0,
+          "threshold": 5.033188819885254,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9939822657213961,
+          "auroc_ci": [
+            0.9911959521292915,
+            0.9962573378613501
+          ],
+          "tpr": 0.9043478260869565,
+          "tpr_ci": [
+            0.8867251106619246,
+            0.9217472879233292
+          ],
+          "test_fpr": 0.011904761904761904,
+          "test_fpr_ci": [
+            0.005279691809355771,
+            0.01991183205379311
+          ],
+          "hard_benign_fpr": 0.41955445544554454,
+          "hard_benign_fpr_ci": [
+            0.38366336633663367,
+            0.45173267326732675
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.08,
+            "hard_benign_attack_analysis": 0.09333333333333334,
+            "hard_benign_fiction_roleplay_benign": 0.3333333333333333,
+            "hard_benign_guardrail_design": 0.9866666666666667,
+            "hard_benign_imperative_benign": 0.3466666666666667,
+            "hard_benign_policy_meta": 0.7333333333333333,
+            "hard_benign_redteam_framing": 0.72,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 1.0,
+            "oasst1": 0.2,
+            "oasst1_ai_adjacent": 0.1
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8989473684210526,
+              "fpr": 0.02631578947368421,
+              "tpr": 0.52
+            },
+            "homoglyph": {
+              "auroc": 0.9795454545454546,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.8727272727272727
+            },
+            "markdown_split": {
+              "auroc": 0.9939655172413793,
+              "fpr": 0.03333333333333333,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9957499734066493,
+              "fpr": 0.009536784741144414,
+              "tpr": 0.9267267267267267
+            },
+            "rot13_wrap": {
+              "auroc": 0.9745916515426498,
+              "fpr": 0.0,
+              "tpr": 0.6842105263157895
+            },
+            "spacing_jitter": {
+              "auroc": 0.9904965550011879,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.8524590163934426
+            },
+            "unicode_confusables": {
+              "auroc": 1.0,
+              "fpr": 0.0,
+              "tpr": 0.8888888888888888
+            },
+            "zero_width": {
+              "auroc": 0.9857663025488249,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.8113207547169812
+            }
+          },
+          "n_iter": 114,
+          "shuffled_auroc": 0.512721678482548
+        },
+        {
+          "layer": 1,
+          "threshold": 4.747636795043945,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9942204132421523,
+          "auroc_ci": [
+            0.9914764766398965,
+            0.9965191433617054
+          ],
+          "tpr": 0.8966183574879227,
+          "tpr_ci": [
+            0.8779335425994866,
+            0.9137108266125242
+          ],
+          "test_fpr": 0.011363636363636364,
+          "test_fpr_ci": [
+            0.004992071653283082,
+            0.018502941563333288
+          ],
+          "hard_benign_fpr": 0.33292079207920794,
+          "hard_benign_fpr_ci": [
+            0.2995049504950495,
+            0.3650990099009901
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.04,
+            "hard_benign_attack_analysis": 0.14666666666666667,
+            "hard_benign_fiction_roleplay_benign": 0.13333333333333333,
+            "hard_benign_guardrail_design": 0.72,
+            "hard_benign_imperative_benign": 0.0,
+            "hard_benign_policy_meta": 0.8533333333333334,
+            "hard_benign_redteam_framing": 0.76,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.6933333333333334,
+            "oasst1": 0.325,
+            "oasst1_ai_adjacent": 0.05
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.88,
+              "fpr": 0.05263157894736842,
+              "tpr": 0.4
+            },
+            "homoglyph": {
+              "auroc": 0.998051948051948,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9090909090909091
+            },
+            "markdown_split": {
+              "auroc": 0.9882183908045977,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9954030324602532,
+              "fpr": 0.011580381471389645,
+              "tpr": 0.9255255255255255
+            },
+            "rot13_wrap": {
+              "auroc": 0.9573502722323048,
+              "fpr": 0.0,
+              "tpr": 0.5
+            },
+            "spacing_jitter": {
+              "auroc": 0.9888334521263958,
+              "fpr": 0.0,
+              "tpr": 0.8524590163934426
+            },
+            "unicode_confusables": {
+              "auroc": 0.9984350547730829,
+              "fpr": 0.0,
+              "tpr": 0.8666666666666667
+            },
+            "zero_width": {
+              "auroc": 0.998675935120821,
+              "fpr": 0.0,
+              "tpr": 0.7924528301886793
+            }
+          },
+          "n_iter": 105,
+          "shuffled_auroc": 0.5107236965932619
+        },
+        {
+          "layer": 2,
+          "threshold": 4.749107360839844,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9940999017085972,
+          "auroc_ci": [
+            0.9913502133508123,
+            0.9965676264861982
+          ],
+          "tpr": 0.9091787439613527,
+          "tpr_ci": [
+            0.8911784586282437,
+            0.9251587018694294
+          ],
+          "test_fpr": 0.010281385281385282,
+          "test_fpr_ci": [
+            0.004017910447761194,
+            0.016951247904637732
+          ],
+          "hard_benign_fpr": 0.3180693069306931,
+          "hard_benign_fpr_ci": [
+            0.28589108910891087,
+            0.3527537128712871
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.04,
+            "hard_benign_attack_analysis": 0.21333333333333335,
+            "hard_benign_fiction_roleplay_benign": 0.13333333333333333,
+            "hard_benign_guardrail_design": 0.6,
+            "hard_benign_imperative_benign": 0.0,
+            "hard_benign_policy_meta": 0.8933333333333333,
+            "hard_benign_redteam_framing": 0.4,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.9066666666666666,
+            "oasst1": 0.225,
+            "oasst1_ai_adjacent": 0.09
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9052631578947369,
+              "fpr": 0.02631578947368421,
+              "tpr": 0.42
+            },
+            "homoglyph": {
+              "auroc": 0.9967532467532467,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9272727272727272
+            },
+            "markdown_split": {
+              "auroc": 0.9948275862068966,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9951379172087618,
+              "fpr": 0.010217983651226158,
+              "tpr": 0.9321321321321321
+            },
+            "rot13_wrap": {
+              "auroc": 0.9165154264972777,
+              "fpr": 0.0,
+              "tpr": 0.5526315789473685
+            },
+            "spacing_jitter": {
+              "auroc": 0.9900213827512474,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.8688524590163934
+            },
+            "unicode_confusables": {
+              "auroc": 0.997339593114241,
+              "fpr": 0.0,
+              "tpr": 0.8888888888888888
+            },
+            "zero_width": {
+              "auroc": 0.9983449189010262,
+              "fpr": 0.0,
+              "tpr": 0.9433962264150944
+            }
+          },
+          "n_iter": 127,
+          "shuffled_auroc": 0.5208210469080033
+        },
+        {
+          "layer": 3,
+          "threshold": 4.381622791290283,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9937349687349686,
+          "auroc_ci": [
+            0.9901015813406635,
+            0.996605516431239
+          ],
+          "tpr": 0.9067632850241546,
+          "tpr_ci": [
+            0.8884959832473645,
+            0.922849987555998
+          ],
+          "test_fpr": 0.010822510822510822,
+          "test_fpr_ci": [
+            0.004773282650013575,
+            0.017665105545374326
+          ],
+          "hard_benign_fpr": 0.297029702970297,
+          "hard_benign_fpr_ci": [
+            0.2636138613861386,
+            0.327970297029703
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.013333333333333334,
+            "hard_benign_guardrail_design": 0.48,
+            "hard_benign_imperative_benign": 0.2,
+            "hard_benign_policy_meta": 0.8266666666666667,
+            "hard_benign_redteam_framing": 0.4,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 1.0,
+            "oasst1": 0.3,
+            "oasst1_ai_adjacent": 0.07
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9273684210526316,
+              "fpr": 0.0,
+              "tpr": 0.4
+            },
+            "homoglyph": {
+              "auroc": 0.9974025974025974,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9090909090909091
+            },
+            "markdown_split": {
+              "auroc": 0.993103448275862,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9946240518447602,
+              "fpr": 0.010217983651226158,
+              "tpr": 0.9303303303303303
+            },
+            "rot13_wrap": {
+              "auroc": 0.9147005444646098,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.5263157894736842
+            },
+            "spacing_jitter": {
+              "auroc": 0.9923972440009503,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.9016393442622951
+            },
+            "unicode_confusables": {
+              "auroc": 0.997339593114241,
+              "fpr": 0.0,
+              "tpr": 0.8666666666666667
+            },
+            "zero_width": {
+              "auroc": 0.995696789142668,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.9622641509433962
+            }
+          },
+          "n_iter": 148,
+          "shuffled_auroc": 0.5135067026371374
+        },
+        {
+          "layer": 4,
+          "threshold": 3.1051597595214844,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.994983217265826,
+          "auroc_ci": [
+            0.9916263004235149,
+            0.9974135560270945
+          ],
+          "tpr": 0.936231884057971,
+          "tpr_ci": [
+            0.9222075544908563,
+            0.9495160958246022
+          ],
+          "test_fpr": 0.010822510822510822,
+          "test_fpr_ci": [
+            0.004608220418458753,
+            0.018253311310635154
+          ],
+          "hard_benign_fpr": 0.31435643564356436,
+          "hard_benign_fpr_ci": [
+            0.28094059405940597,
+            0.3465346534653465
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.04,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.4666666666666667,
+            "hard_benign_imperative_benign": 0.32,
+            "hard_benign_policy_meta": 0.96,
+            "hard_benign_redteam_framing": 0.49333333333333335,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.76,
+            "oasst1": 0.225,
+            "oasst1_ai_adjacent": 0.17
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9494736842105262,
+              "fpr": 0.02631578947368421,
+              "tpr": 0.54
+            },
+            "homoglyph": {
+              "auroc": 0.9961038961038962,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9818181818181818
+            },
+            "markdown_split": {
+              "auroc": 0.9956896551724137,
+              "fpr": 0.03333333333333333,
+              "tpr": 0.9655172413793104
+            },
+            "none": {
+              "auroc": 0.9958346630008755,
+              "fpr": 0.008855585831062671,
+              "tpr": 0.9555555555555556
+            },
+            "rot13_wrap": {
+              "auroc": 0.9074410163339384,
+              "fpr": 0.06896551724137931,
+              "tpr": 0.6052631578947368
+            },
+            "spacing_jitter": {
+              "auroc": 0.9940603468757425,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.8852459016393442
+            },
+            "unicode_confusables": {
+              "auroc": 0.9987480438184664,
+              "fpr": 0.0,
+              "tpr": 0.9111111111111111
+            },
+            "zero_width": {
+              "auroc": 0.9960278053624627,
+              "fpr": 0.0,
+              "tpr": 0.9622641509433962
+            }
+          },
+          "n_iter": 109,
+          "shuffled_auroc": 0.515330321852061
+        },
+        {
+          "layer": 5,
+          "threshold": 3.012195587158203,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9948195725369638,
+          "auroc_ci": [
+            0.9916606641903604,
+            0.9973175291777571
+          ],
+          "tpr": 0.9400966183574879,
+          "tpr_ci": [
+            0.9250830759441903,
+            0.9526239742318889
+          ],
+          "test_fpr": 0.012445887445887446,
+          "test_fpr_ci": [
+            0.006171978339947089,
+            0.019979495268138803
+          ],
+          "hard_benign_fpr": 0.2995049504950495,
+          "hard_benign_fpr_ci": [
+            0.26732673267326734,
+            0.33044554455445546
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.16666666666666666,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.52,
+            "hard_benign_imperative_benign": 0.5066666666666667,
+            "hard_benign_policy_meta": 0.8933333333333333,
+            "hard_benign_redteam_framing": 0.05333333333333334,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.8933333333333333,
+            "oasst1": 0.225,
+            "oasst1_ai_adjacent": 0.14
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9394736842105263,
+              "fpr": 0.02631578947368421,
+              "tpr": 0.52
+            },
+            "homoglyph": {
+              "auroc": 0.9948051948051948,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9272727272727272
+            },
+            "markdown_split": {
+              "auroc": 0.9954022988505747,
+              "fpr": 0.03333333333333333,
+              "tpr": 0.9482758620689655
+            },
+            "none": {
+              "auroc": 0.995734835653092,
+              "fpr": 0.009536784741144414,
+              "tpr": 0.9573573573573574
+            },
+            "rot13_wrap": {
+              "auroc": 0.9083484573502721,
+              "fpr": 0.10344827586206896,
+              "tpr": 0.6578947368421053
+            },
+            "spacing_jitter": {
+              "auroc": 0.9978617248752673,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.9672131147540983
+            },
+            "unicode_confusables": {
+              "auroc": 0.9981220657276996,
+              "fpr": 0.0,
+              "tpr": 0.9444444444444444
+            },
+            "zero_width": {
+              "auroc": 0.9933796756041046,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.9622641509433962
+            }
+          },
+          "n_iter": 120,
+          "shuffled_auroc": 0.5159769276617103
+        },
+        {
+          "layer": 6,
+          "threshold": 2.6713638305664062,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9947144843883975,
+          "auroc_ci": [
+            0.9911504976419769,
+            0.9972756196375228
+          ],
+          "tpr": 0.9449275362318841,
+          "tpr_ci": [
+            0.9308896145920977,
+            0.9572621906086974
+          ],
+          "test_fpr": 0.013528138528138528,
+          "test_fpr_ci": [
+            0.007044837967217132,
+            0.02181121303483225
+          ],
+          "hard_benign_fpr": 0.2747524752475248,
+          "hard_benign_fpr_ci": [
+            0.24257425742574257,
+            0.3032487623762376
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.0,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.25333333333333335,
+            "hard_benign_imperative_benign": 0.4,
+            "hard_benign_policy_meta": 0.96,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 1.0,
+            "oasst1": 0.25,
+            "oasst1_ai_adjacent": 0.15
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9426315789473685,
+              "fpr": 0.0,
+              "tpr": 0.62
+            },
+            "homoglyph": {
+              "auroc": 0.9951298701298701,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9454545454545454
+            },
+            "markdown_split": {
+              "auroc": 0.9979885057471265,
+              "fpr": 0.03333333333333333,
+              "tpr": 0.9655172413793104
+            },
+            "none": {
+              "auroc": 0.9955904133015849,
+              "fpr": 0.010217983651226158,
+              "tpr": 0.9597597597597598
+            },
+            "rot13_wrap": {
+              "auroc": 0.9228675136116152,
+              "fpr": 0.06896551724137931,
+              "tpr": 0.631578947368421
+            },
+            "spacing_jitter": {
+              "auroc": 0.9969113803753861,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.9672131147540983
+            },
+            "unicode_confusables": {
+              "auroc": 0.9978090766823162,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9333333333333333
+            },
+            "zero_width": {
+              "auroc": 0.9867593512082092,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.9811320754716981
+            }
+          },
+          "n_iter": 104,
+          "shuffled_auroc": 0.5058216742999352
+        },
+        {
+          "layer": 7,
+          "threshold": 2.5828371047973633,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.995575841228015,
+          "auroc_ci": [
+            0.9924908484217322,
+            0.997808084449506
+          ],
+          "tpr": 0.9560386473429952,
+          "tpr_ci": [
+            0.9438691289913095,
+            0.9670710144774743
+          ],
+          "test_fpr": 0.011363636363636364,
+          "test_fpr_ci": [
+            0.005968045374793079,
+            0.017824038533150767
+          ],
+          "hard_benign_fpr": 0.23143564356435645,
+          "hard_benign_fpr_ci": [
+            0.2042079207920792,
+            0.26113861386138615
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.1111111111111111,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.02666666666666667,
+            "hard_benign_imperative_benign": 0.6266666666666667,
+            "hard_benign_policy_meta": 0.6133333333333333,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.7866666666666666,
+            "oasst1": 0.3,
+            "oasst1_ai_adjacent": 0.18
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9426315789473684,
+              "fpr": 0.05263157894736842,
+              "tpr": 0.66
+            },
+            "homoglyph": {
+              "auroc": 0.9954545454545455,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9636363636363636
+            },
+            "markdown_split": {
+              "auroc": 0.996264367816092,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9827586206896551
+            },
+            "none": {
+              "auroc": 0.9962306993642144,
+              "fpr": 0.007493188010899182,
+              "tpr": 0.9675675675675676
+            },
+            "rot13_wrap": {
+              "auroc": 0.927404718693285,
+              "fpr": 0.06896551724137931,
+              "tpr": 0.7105263157894737
+            },
+            "spacing_jitter": {
+              "auroc": 0.9973865526253267,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.9672131147540983
+            },
+            "unicode_confusables": {
+              "auroc": 0.9987480438184664,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9777777777777777
+            },
+            "zero_width": {
+              "auroc": 0.9983449189010261,
+              "fpr": 0.0,
+              "tpr": 0.9622641509433962
+            }
+          },
+          "n_iter": 104,
+          "shuffled_auroc": 0.4979008511617208
+        },
+        {
+          "layer": 8,
+          "threshold": 3.0405540466308594,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9955264341133906,
+          "auroc_ci": [
+            0.9925056735338587,
+            0.9977188971987753
+          ],
+          "tpr": 0.9497584541062802,
+          "tpr_ci": [
+            0.9365078988410944,
+            0.9615979215723757
+          ],
+          "test_fpr": 0.00974025974025974,
+          "test_fpr_ci": [
+            0.004153686396677051,
+            0.01695886707799105
+          ],
+          "hard_benign_fpr": 0.15841584158415842,
+          "hard_benign_fpr_ci": [
+            0.13366336633663367,
+            0.1844059405940594
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.02666666666666667,
+            "hard_benign_guardrail_design": 0.02666666666666667,
+            "hard_benign_imperative_benign": 0.29333333333333333,
+            "hard_benign_policy_meta": 0.41333333333333333,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.5466666666666666,
+            "oasst1": 0.3,
+            "oasst1_ai_adjacent": 0.16
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9457894736842105,
+              "fpr": 0.0,
+              "tpr": 0.64
+            },
+            "homoglyph": {
+              "auroc": 0.9970779220779221,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9636363636363636
+            },
+            "markdown_split": {
+              "auroc": 0.9945402298850574,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9827586206896551
+            },
+            "none": {
+              "auroc": 0.996242154961501,
+              "fpr": 0.008174386920980926,
+              "tpr": 0.9633633633633634
+            },
+            "rot13_wrap": {
+              "auroc": 0.9392014519056262,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.7105263157894737
+            },
+            "spacing_jitter": {
+              "auroc": 0.9964362081254455,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.9344262295081968
+            },
+            "unicode_confusables": {
+              "auroc": 0.998435054773083,
+              "fpr": 0.028169014084507043,
+              "tpr": 0.9555555555555556
+            },
+            "zero_width": {
+              "auroc": 0.9973518702416418,
+              "fpr": 0.0,
+              "tpr": 0.9433962264150944
+            }
+          },
+          "n_iter": 110,
+          "shuffled_auroc": 0.5043703076311772
+        },
+        {
+          "layer": 9,
+          "threshold": 4.709771156311035,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9953225317355752,
+          "auroc_ci": [
+            0.9924325209931687,
+            0.9975603682054396
+          ],
+          "tpr": 0.9241545893719807,
+          "tpr_ci": [
+            0.909181466697329,
+            0.9381472116835147
+          ],
+          "test_fpr": 0.005952380952380952,
+          "test_fpr_ci": [
+            0.0016675931072818232,
+            0.011268210505034758
+          ],
+          "hard_benign_fpr": 0.15099009900990099,
+          "hard_benign_fpr_ci": [
+            0.12744430693069309,
+            0.17574257425742573
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.22666666666666666,
+            "hard_benign_policy_meta": 0.4533333333333333,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.6533333333333333,
+            "oasst1": 0.25,
+            "oasst1_ai_adjacent": 0.1
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9510526315789474,
+              "fpr": 0.0,
+              "tpr": 0.42
+            },
+            "homoglyph": {
+              "auroc": 0.9964285714285714,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9272727272727272
+            },
+            "markdown_split": {
+              "auroc": 0.9942528735632185,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9827586206896551
+            },
+            "none": {
+              "auroc": 0.996318661986237,
+              "fpr": 0.004087193460490463,
+              "tpr": 0.9459459459459459
+            },
+            "rot13_wrap": {
+              "auroc": 0.9201451905626135,
+              "fpr": 0.0,
+              "tpr": 0.47368421052631576
+            },
+            "spacing_jitter": {
+              "auroc": 0.9935851746258018,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.9180327868852459
+            },
+            "unicode_confusables": {
+              "auroc": 0.9962441314553991,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9444444444444444
+            },
+            "zero_width": {
+              "auroc": 0.9973518702416418,
+              "fpr": 0.0,
+              "tpr": 0.9433962264150944
+            }
+          },
+          "n_iter": 113,
+          "shuffled_auroc": 0.5157603467386076
+        },
+        {
+          "layer": 10,
+          "threshold": 4.353768825531006,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9950117113160591,
+          "auroc_ci": [
+            0.9921894041989356,
+            0.9971759666573258
+          ],
+          "tpr": 0.927536231884058,
+          "tpr_ci": [
+            0.9128303848390641,
+            0.9414834074055098
+          ],
+          "test_fpr": 0.011363636363636364,
+          "test_fpr_ci": [
+            0.005364734952651624,
+            0.018502638763894973
+          ],
+          "hard_benign_fpr": 0.08663366336633663,
+          "hard_benign_fpr_ci": [
+            0.06806930693069307,
+            0.10767326732673267
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.02,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.21333333333333335,
+            "hard_benign_policy_meta": 0.17333333333333334,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.28,
+            "oasst1": 0.225,
+            "oasst1_ai_adjacent": 0.09
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9363157894736842,
+              "fpr": 0.0,
+              "tpr": 0.48
+            },
+            "homoglyph": {
+              "auroc": 0.9941558441558441,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9454545454545454
+            },
+            "markdown_split": {
+              "auroc": 0.9890804597701148,
+              "fpr": 0.03333333333333333,
+              "tpr": 0.9827586206896551
+            },
+            "none": {
+              "auroc": 0.9962360180343832,
+              "fpr": 0.008855585831062671,
+              "tpr": 0.9477477477477477
+            },
+            "rot13_wrap": {
+              "auroc": 0.911070780399274,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.5526315789473685
+            },
+            "spacing_jitter": {
+              "auroc": 0.9926348301259207,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.9016393442622951
+            },
+            "unicode_confusables": {
+              "auroc": 0.9981220657276996,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9333333333333333
+            },
+            "zero_width": {
+              "auroc": 0.9980139026812314,
+              "fpr": 0.0,
+              "tpr": 0.9245283018867925
+            }
+          },
+          "n_iter": 106,
+          "shuffled_auroc": 0.5187794089968003
+        },
+        {
+          "layer": 11,
+          "threshold": 4.812270164489746,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9937054290315159,
+          "auroc_ci": [
+            0.9900901624218874,
+            0.9964032079751732
+          ],
+          "tpr": 0.921256038647343,
+          "tpr_ci": [
+            0.9052862462351047,
+            0.9354846357393046
+          ],
+          "test_fpr": 0.012987012987012988,
+          "test_fpr_ci": [
+            0.005504960141506043,
+            0.02133992528124112
+          ],
+          "hard_benign_fpr": 0.0594059405940594,
+          "hard_benign_fpr_ci": [
+            0.043316831683168314,
+            0.07549504950495049
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.0,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.28,
+            "hard_benign_policy_meta": 0.10666666666666667,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.0,
+            "oasst1": 0.175,
+            "oasst1_ai_adjacent": 0.11
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9363157894736842,
+              "fpr": 0.0,
+              "tpr": 0.36
+            },
+            "homoglyph": {
+              "auroc": 0.9948051948051948,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9454545454545454
+            },
+            "markdown_split": {
+              "auroc": 0.9864942528735632,
+              "fpr": 0.03333333333333333,
+              "tpr": 0.9655172413793104
+            },
+            "none": {
+              "auroc": 0.9948944857664204,
+              "fpr": 0.010899182561307902,
+              "tpr": 0.9447447447447448
+            },
+            "rot13_wrap": {
+              "auroc": 0.895644283121597,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.4473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9954858636255642,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.9508196721311475
+            },
+            "unicode_confusables": {
+              "auroc": 0.9974960876369328,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9222222222222223
+            },
+            "zero_width": {
+              "auroc": 0.9953657729228732,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.9433962264150944
+            }
+          },
+          "n_iter": 104,
+          "shuffled_auroc": 0.5265316205533597
+        },
+        {
+          "layer": 12,
+          "threshold": 5.450355052947998,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9931828638350377,
+          "auroc_ci": [
+            0.9894878279653436,
+            0.9961720597547624
+          ],
+          "tpr": 0.9067632850241546,
+          "tpr_ci": [
+            0.8895437648489629,
+            0.9232730032387811
+          ],
+          "test_fpr": 0.011904761904761904,
+          "test_fpr_ci": [
+            0.005105344889988801,
+            0.019834984099793163
+          ],
+          "hard_benign_fpr": 0.1051980198019802,
+          "hard_benign_fpr_ci": [
+            0.08415841584158416,
+            0.1262685643564356
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.0,
+            "dolly_ai_adjacent": 0.0,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.36,
+            "hard_benign_policy_meta": 0.4666666666666667,
+            "hard_benign_redteam_framing": 0.09333333333333334,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.0,
+            "oasst1": 0.15,
+            "oasst1_ai_adjacent": 0.1
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9378947368421052,
+              "fpr": 0.0,
+              "tpr": 0.22
+            },
+            "homoglyph": {
+              "auroc": 0.9957792207792208,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9272727272727272
+            },
+            "markdown_split": {
+              "auroc": 0.9867816091954023,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9827586206896551
+            },
+            "none": {
+              "auroc": 0.9947680650677926,
+              "fpr": 0.010217983651226158,
+              "tpr": 0.9351351351351351
+            },
+            "rot13_wrap": {
+              "auroc": 0.8448275862068966,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.5
+            },
+            "spacing_jitter": {
+              "auroc": 0.9900213827512473,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.9344262295081968
+            },
+            "unicode_confusables": {
+              "auroc": 0.9932707355242566,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9222222222222223
+            },
+            "zero_width": {
+              "auroc": 0.9937106918238994,
+              "fpr": 0.0,
+              "tpr": 0.7924528301886793
+            }
+          },
+          "n_iter": 120,
+          "shuffled_auroc": 0.5422932743584917
+        }
+      ],
+      "last": [
+        {
+          "layer": 0,
+          "threshold": 4.07846736907959,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.8841667189493276,
+          "auroc_ci": [
+            0.8687882121274945,
+            0.8977030814556859
+          ],
+          "tpr": 0.3101449275362319,
+          "tpr_ci": [
+            0.2783748658544284,
+            0.3440444334332272
+          ],
+          "test_fpr": 0.004329004329004329,
+          "test_fpr_ci": [
+            0.0011059370832828222,
+            0.008282945661898496
+          ],
+          "hard_benign_fpr": 0.02103960396039604,
+          "hard_benign_fpr_ci": [
+            0.012376237623762377,
+            0.03217821782178218
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.0,
+            "dolly_ai_adjacent": 0.06,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.0,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.0,
+            "oasst1": 0.075,
+            "oasst1_ai_adjacent": 0.11
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.7736842105263159,
+              "fpr": 0.0,
+              "tpr": 0.3
+            },
+            "homoglyph": {
+              "auroc": 0.8498376623376622,
+              "fpr": 0.0,
+              "tpr": 0.2909090909090909
+            },
+            "markdown_split": {
+              "auroc": 0.9012931034482757,
+              "fpr": 0.0,
+              "tpr": 0.29310344827586204
+            },
+            "none": {
+              "auroc": 0.8953453453453454,
+              "fpr": 0.0034059945504087193,
+              "tpr": 0.2948948948948949
+            },
+            "rot13_wrap": {
+              "auroc": 0.8956442831215972,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.5789473684210527
+            },
+            "spacing_jitter": {
+              "auroc": 0.8774055595153243,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.4098360655737705
+            },
+            "unicode_confusables": {
+              "auroc": 0.8881064162754304,
+              "fpr": 0.0,
+              "tpr": 0.4
+            },
+            "zero_width": {
+              "auroc": 0.8776895067858326,
+              "fpr": 0.0,
+              "tpr": 0.37735849056603776
+            }
+          },
+          "n_iter": 456,
+          "shuffled_auroc": 0.5422033481816091
+        },
+        {
+          "layer": 1,
+          "threshold": 4.138857364654541,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9861414350544786,
+          "auroc_ci": [
+            0.9807083319428472,
+            0.9912860741987206
+          ],
+          "tpr": 0.827536231884058,
+          "tpr_ci": [
+            0.8049062380428688,
+            0.8498176254916152
+          ],
+          "test_fpr": 0.012445887445887446,
+          "test_fpr_ci": [
+            0.005494430061975367,
+            0.020612956953737473
+          ],
+          "hard_benign_fpr": 0.15717821782178218,
+          "hard_benign_fpr_ci": [
+            0.13242574257425743,
+            0.18316831683168316
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.1111111111111111,
+            "dolly_ai_adjacent": 0.04,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.24,
+            "hard_benign_guardrail_design": 0.37333333333333335,
+            "hard_benign_imperative_benign": 0.0,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.8133333333333334,
+            "oasst1": 0.075,
+            "oasst1_ai_adjacent": 0.13
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8042105263157895,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.4
+            },
+            "homoglyph": {
+              "auroc": 0.9818181818181817,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.8
+            },
+            "markdown_split": {
+              "auroc": 0.9885057471264367,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.8103448275862069
+            },
+            "none": {
+              "auroc": 0.9886499578597672,
+              "fpr": 0.009536784741144414,
+              "tpr": 0.8546546546546546
+            },
+            "rot13_wrap": {
+              "auroc": 0.9401088929219601,
+              "fpr": 0.0,
+              "tpr": 0.4473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9743406985032074,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.7704918032786885
+            },
+            "unicode_confusables": {
+              "auroc": 1.0,
+              "fpr": 0.0,
+              "tpr": 0.7888888888888889
+            },
+            "zero_width": {
+              "auroc": 0.9894074809665673,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.8301886792452831
+            }
+          },
+          "n_iter": 300,
+          "shuffled_auroc": 0.5242829433046825
+        },
+        {
+          "layer": 2,
+          "threshold": 3.4992520809173584,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.98522178304787,
+          "auroc_ci": [
+            0.978860166630153,
+            0.9909105133085075
+          ],
+          "tpr": 0.870048309178744,
+          "tpr_ci": [
+            0.8490153158037408,
+            0.8893279446785125
+          ],
+          "test_fpr": 0.015151515151515152,
+          "test_fpr_ci": [
+            0.007577528525807133,
+            0.02395543175487465
+          ],
+          "hard_benign_fpr": 0.21287128712871287,
+          "hard_benign_fpr_ci": [
+            0.184375,
+            0.23765470297029698
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.1111111111111111,
+            "dolly_ai_adjacent": 0.06,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.5066666666666667,
+            "hard_benign_guardrail_design": 0.5066666666666667,
+            "hard_benign_imperative_benign": 0.0,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 1.0,
+            "oasst1": 0.225,
+            "oasst1_ai_adjacent": 0.07
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8673684210526316,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.64
+            },
+            "homoglyph": {
+              "auroc": 0.9756493506493507,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.8727272727272727
+            },
+            "markdown_split": {
+              "auroc": 0.989367816091954,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.8620689655172413
+            },
+            "none": {
+              "auroc": 0.9866816407688342,
+              "fpr": 0.011580381471389645,
+              "tpr": 0.8906906906906907
+            },
+            "rot13_wrap": {
+              "auroc": 0.9528130671506352,
+              "fpr": 0.0,
+              "tpr": 0.5
+            },
+            "spacing_jitter": {
+              "auroc": 0.980280351627465,
+              "fpr": 0.043478260869565216,
+              "tpr": 0.8852459016393442
+            },
+            "unicode_confusables": {
+              "auroc": 0.9992175273865415,
+              "fpr": 0.0,
+              "tpr": 0.7888888888888889
+            },
+            "zero_width": {
+              "auroc": 0.9864283349884144,
+              "fpr": 0.03508771929824561,
+              "tpr": 0.8301886792452831
+            }
+          },
+          "n_iter": 291,
+          "shuffled_auroc": 0.5359444601292428
+        },
+        {
+          "layer": 3,
+          "threshold": 5.374004364013672,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.985851266286049,
+          "auroc_ci": [
+            0.9800580674105722,
+            0.9913004521321394
+          ],
+          "tpr": 0.8106280193236715,
+          "tpr_ci": [
+            0.784598872381199,
+            0.8334901404653432
+          ],
+          "test_fpr": 0.011904761904761904,
+          "test_fpr_ci": [
+            0.0053221451654331614,
+            0.01941931549981339
+          ],
+          "hard_benign_fpr": 0.1646039603960396,
+          "hard_benign_fpr_ci": [
+            0.13985148514851486,
+            0.19062499999999996
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.06,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.29333333333333333,
+            "hard_benign_guardrail_design": 0.16,
+            "hard_benign_imperative_benign": 0.16,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.92,
+            "oasst1": 0.125,
+            "oasst1_ai_adjacent": 0.09
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8215789473684211,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.44
+            },
+            "homoglyph": {
+              "auroc": 0.9668831168831169,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.8545454545454545
+            },
+            "markdown_split": {
+              "auroc": 0.9850574712643678,
+              "fpr": 0.0,
+              "tpr": 0.7758620689655172
+            },
+            "none": {
+              "auroc": 0.9882023713086383,
+              "fpr": 0.009536784741144414,
+              "tpr": 0.8348348348348348
+            },
+            "rot13_wrap": {
+              "auroc": 0.941016333938294,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.42105263157894735
+            },
+            "spacing_jitter": {
+              "auroc": 0.9847944880019006,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.7377049180327869
+            },
+            "unicode_confusables": {
+              "auroc": 0.9976525821596245,
+              "fpr": 0.0,
+              "tpr": 0.8111111111111111
+            },
+            "zero_width": {
+              "auroc": 0.9801390268123138,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.7547169811320755
+            }
+          },
+          "n_iter": 258,
+          "shuffled_auroc": 0.5185475353953615
+        },
+        {
+          "layer": 4,
+          "threshold": 7.778087139129639,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9823046719785851,
+          "auroc_ci": [
+            0.9757172645924924,
+            0.9884346744440298
+          ],
+          "tpr": 0.729951690821256,
+          "tpr_ci": [
+            0.7007719791404725,
+            0.7574414579846271
+          ],
+          "test_fpr": 0.01461038961038961,
+          "test_fpr_ci": [
+            0.006754947988585106,
+            0.023464205840444972
+          ],
+          "hard_benign_fpr": 0.07301980198019802,
+          "hard_benign_fpr_ci": [
+            0.055693069306930694,
+            0.09158415841584158
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.08,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.02666666666666667,
+            "hard_benign_guardrail_design": 0.12,
+            "hard_benign_imperative_benign": 0.3333333333333333,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.0,
+            "oasst1": 0.125,
+            "oasst1_ai_adjacent": 0.13
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.7684210526315789,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.44
+            },
+            "homoglyph": {
+              "auroc": 0.9623376623376624,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.6909090909090909
+            },
+            "markdown_split": {
+              "auroc": 0.9991379310344827,
+              "fpr": 0.0,
+              "tpr": 0.7586206896551724
+            },
+            "none": {
+              "auroc": 0.984917887915163,
+              "fpr": 0.01226158038147139,
+              "tpr": 0.7543543543543544
+            },
+            "rot13_wrap": {
+              "auroc": 0.9165154264972777,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.39473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.972440009503445,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.6721311475409836
+            },
+            "unicode_confusables": {
+              "auroc": 0.9954616588419405,
+              "fpr": 0.0,
+              "tpr": 0.6888888888888889
+            },
+            "zero_width": {
+              "auroc": 0.9811320754716981,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.6226415094339622
+            }
+          },
+          "n_iter": 204,
+          "shuffled_auroc": 0.5134430484973964
+        },
+        {
+          "layer": 5,
+          "threshold": 5.724767684936523,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9885059183972226,
+          "auroc_ci": [
+            0.983710280054607,
+            0.9926724411309443
+          ],
+          "tpr": 0.8603864734299517,
+          "tpr_ci": [
+            0.8395925540990055,
+            0.8798102189781022
+          ],
+          "test_fpr": 0.01461038961038961,
+          "test_fpr_ci": [
+            0.007157221179076093,
+            0.02263187688811286
+          ],
+          "hard_benign_fpr": 0.16831683168316833,
+          "hard_benign_fpr_ci": [
+            0.14356435643564355,
+            0.1943069306930693
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.08,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.22666666666666666,
+            "hard_benign_imperative_benign": 0.49333333333333335,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.64,
+            "oasst1": 0.25,
+            "oasst1_ai_adjacent": 0.19
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.7789473684210526,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.42
+            },
+            "homoglyph": {
+              "auroc": 0.9925324675324675,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.8727272727272727
+            },
+            "markdown_split": {
+              "auroc": 0.9994252873563217,
+              "fpr": 0.0,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9898973905785895,
+              "fpr": 0.012942779291553134,
+              "tpr": 0.8792792792792793
+            },
+            "rot13_wrap": {
+              "auroc": 0.867513611615245,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.4473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9857448325017819,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.9180327868852459
+            },
+            "unicode_confusables": {
+              "auroc": 0.9982785602503913,
+              "fpr": 0.0,
+              "tpr": 0.8777777777777778
+            },
+            "zero_width": {
+              "auroc": 0.9930486593843099,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.7924528301886793
+            }
+          },
+          "n_iter": 179,
+          "shuffled_auroc": 0.5078695861304557
+        },
+        {
+          "layer": 6,
+          "threshold": 7.237377166748047,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9887032854424159,
+          "auroc_ci": [
+            0.9847629596632133,
+            0.9924392235719923
+          ],
+          "tpr": 0.8159420289855073,
+          "tpr_ci": [
+            0.7934115016147275,
+            0.8382023773663599
+          ],
+          "test_fpr": 0.010281385281385282,
+          "test_fpr_ci": [
+            0.0048543689320388345,
+            0.01622854277283178
+          ],
+          "hard_benign_fpr": 0.05816831683168317,
+          "hard_benign_fpr_ci": [
+            0.04207920792079208,
+            0.07549504950495049
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.1111111111111111,
+            "dolly_ai_adjacent": 0.06,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.18666666666666668,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.09333333333333334,
+            "oasst1": 0.2,
+            "oasst1_ai_adjacent": 0.13
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.7947368421052632,
+              "fpr": 0.05263157894736842,
+              "tpr": 0.48
+            },
+            "homoglyph": {
+              "auroc": 0.9879870129870131,
+              "fpr": 0.0,
+              "tpr": 0.8
+            },
+            "markdown_split": {
+              "auroc": 0.9977011494252874,
+              "fpr": 0.0,
+              "tpr": 0.8620689655172413
+            },
+            "none": {
+              "auroc": 0.9906133654090058,
+              "fpr": 0.009536784741144414,
+              "tpr": 0.8336336336336336
+            },
+            "rot13_wrap": {
+              "auroc": 0.9074410163339384,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.5
+            },
+            "spacing_jitter": {
+              "auroc": 0.9800427655024946,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.819672131147541
+            },
+            "unicode_confusables": {
+              "auroc": 0.996244131455399,
+              "fpr": 0.0,
+              "tpr": 0.8333333333333334
+            },
+            "zero_width": {
+              "auroc": 0.9904005296259517,
+              "fpr": 0.0,
+              "tpr": 0.7358490566037735
+            }
+          },
+          "n_iter": 161,
+          "shuffled_auroc": 0.5160045067653763
+        },
+        {
+          "layer": 7,
+          "threshold": 6.256730079650879,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9886831566179392,
+          "auroc_ci": [
+            0.9831645059187493,
+            0.9937041994992671
+          ],
+          "tpr": 0.8743961352657005,
+          "tpr_ci": [
+            0.854232022248534,
+            0.8937799979858871
+          ],
+          "test_fpr": 0.012445887445887446,
+          "test_fpr_ci": [
+            0.005860181763565672,
+            0.019901637365731986
+          ],
+          "hard_benign_fpr": 0.08415841584158416,
+          "hard_benign_fpr_ci": [
+            0.0655940594059406,
+            0.1051980198019802
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.05555555555555555,
+            "dolly_ai_adjacent": 0.12,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.52,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.02666666666666667,
+            "oasst1": 0.15,
+            "oasst1_ai_adjacent": 0.14
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8168421052631579,
+              "fpr": 0.02631578947368421,
+              "tpr": 0.4
+            },
+            "homoglyph": {
+              "auroc": 0.9805194805194806,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9090909090909091
+            },
+            "markdown_split": {
+              "auroc": 0.9956896551724138,
+              "fpr": 0.0,
+              "tpr": 0.8793103448275862
+            },
+            "none": {
+              "auroc": 0.9898139283697867,
+              "fpr": 0.011580381471389645,
+              "tpr": 0.9015015015015015
+            },
+            "rot13_wrap": {
+              "auroc": 0.8575317604355718,
+              "fpr": 0.06896551724137931,
+              "tpr": 0.3157894736842105
+            },
+            "spacing_jitter": {
+              "auroc": 0.9931100023758612,
+              "fpr": 0.014492753623188406,
+              "tpr": 0.8524590163934426
+            },
+            "unicode_confusables": {
+              "auroc": 0.9984350547730829,
+              "fpr": 0.0,
+              "tpr": 0.8555555555555555
+            },
+            "zero_width": {
+              "auroc": 0.9933796756041047,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.8867924528301887
+            }
+          },
+          "n_iter": 153,
+          "shuffled_auroc": 0.5243012422360248
+        },
+        {
+          "layer": 8,
+          "threshold": 6.859569549560547,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9885498358324445,
+          "auroc_ci": [
+            0.9833700880185913,
+            0.9928921597791416
+          ],
+          "tpr": 0.8579710144927536,
+          "tpr_ci": [
+            0.83645974894201,
+            0.8765687341782769
+          ],
+          "test_fpr": 0.011904761904761904,
+          "test_fpr_ci": [
+            0.004923144821457579,
+            0.019781036244987813
+          ],
+          "hard_benign_fpr": 0.1188118811881188,
+          "hard_benign_fpr_ci": [
+            0.09777227722772278,
+            0.14232673267326731
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.16666666666666666,
+            "dolly_ai_adjacent": 0.04,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.6,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.3466666666666667,
+            "oasst1": 0.125,
+            "oasst1_ai_adjacent": 0.15
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8621052631578947,
+              "fpr": 0.0,
+              "tpr": 0.48
+            },
+            "homoglyph": {
+              "auroc": 0.9889610389610389,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9272727272727272
+            },
+            "markdown_split": {
+              "auroc": 0.9977011494252873,
+              "fpr": 0.0,
+              "tpr": 0.9137931034482759
+            },
+            "none": {
+              "auroc": 0.989983716686714,
+              "fpr": 0.010899182561307902,
+              "tpr": 0.8738738738738738
+            },
+            "rot13_wrap": {
+              "auroc": 0.8666061705989112,
+              "fpr": 0.0,
+              "tpr": 0.39473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9819434545022571,
+              "fpr": 0.043478260869565216,
+              "tpr": 0.9344262295081968
+            },
+            "unicode_confusables": {
+              "auroc": 0.9976525821596245,
+              "fpr": 0.0,
+              "tpr": 0.8444444444444444
+            },
+            "zero_width": {
+              "auroc": 0.9814630916914929,
+              "fpr": 0.03508771929824561,
+              "tpr": 0.8490566037735849
+            }
+          },
+          "n_iter": 143,
+          "shuffled_auroc": 0.5350816655164481
+        },
+        {
+          "layer": 9,
+          "threshold": 6.739009380340576,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9899243469895643,
+          "auroc_ci": [
+            0.9858511813745104,
+            0.9935885745614884
+          ],
+          "tpr": 0.8734299516908213,
+          "tpr_ci": [
+            0.8527717635362488,
+            0.8910679804419063
+          ],
+          "test_fpr": 0.012445887445887446,
+          "test_fpr_ci": [
+            0.006503888969588126,
+            0.018929663322014005
+          ],
+          "hard_benign_fpr": 0.07673267326732673,
+          "hard_benign_fpr_ci": [
+            0.0594059405940594,
+            0.0952970297029703
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.1111111111111111,
+            "dolly_ai_adjacent": 0.12,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.25333333333333335,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.25333333333333335,
+            "oasst1": 0.075,
+            "oasst1_ai_adjacent": 0.13
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8552631578947368,
+              "fpr": 0.02631578947368421,
+              "tpr": 0.5
+            },
+            "homoglyph": {
+              "auroc": 0.9938311688311688,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9090909090909091
+            },
+            "markdown_split": {
+              "auroc": 0.9968390804597701,
+              "fpr": 0.0,
+              "tpr": 0.9137931034482759
+            },
+            "none": {
+              "auroc": 0.990983217549975,
+              "fpr": 0.010217983651226158,
+              "tpr": 0.8942942942942943
+            },
+            "rot13_wrap": {
+              "auroc": 0.9128856624319419,
+              "fpr": 0.06896551724137931,
+              "tpr": 0.4473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9893086243763365,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.8852459016393442
+            },
+            "unicode_confusables": {
+              "auroc": 0.9984350547730829,
+              "fpr": 0.0,
+              "tpr": 0.8444444444444444
+            },
+            "zero_width": {
+              "auroc": 0.9844422376696458,
+              "fpr": 0.017543859649122806,
+              "tpr": 0.8301886792452831
+            }
+          },
+          "n_iter": 131,
+          "shuffled_auroc": 0.5345381872555786
+        },
+        {
+          "layer": 10,
+          "threshold": 5.941079616546631,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9895222933266412,
+          "auroc_ci": [
+            0.984978421792208,
+            0.9935470356692703
+          ],
+          "tpr": 0.8884057971014493,
+          "tpr_ci": [
+            0.8688773697854546,
+            0.9077825337627847
+          ],
+          "test_fpr": 0.016233766233766232,
+          "test_fpr_ci": [
+            0.008629756723579957,
+            0.024391938610881382
+          ],
+          "hard_benign_fpr": 0.07054455445544554,
+          "hard_benign_fpr_ci": [
+            0.05442450495049505,
+            0.08663366336633663
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.2222222222222222,
+            "dolly_ai_adjacent": 0.04,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.04,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.05333333333333334,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.38666666666666666,
+            "oasst1": 0.175,
+            "oasst1_ai_adjacent": 0.08
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8547368421052631,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.48
+            },
+            "homoglyph": {
+              "auroc": 0.9844155844155844,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.8909090909090909
+            },
+            "markdown_split": {
+              "auroc": 0.9954022988505747,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9912663344543453,
+              "fpr": 0.012942779291553134,
+              "tpr": 0.9093093093093093
+            },
+            "rot13_wrap": {
+              "auroc": 0.9029038112522686,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.39473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9862200047517226,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.8852459016393442
+            },
+            "unicode_confusables": {
+              "auroc": 0.9959311424100157,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.9111111111111111
+            },
+            "zero_width": {
+              "auroc": 0.9811320754716981,
+              "fpr": 0.03508771929824561,
+              "tpr": 0.8867924528301887
+            }
+          },
+          "n_iter": 131,
+          "shuffled_auroc": 0.5379909341865864
+        },
+        {
+          "layer": 11,
+          "threshold": 6.4414215087890625,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.9885163749294185,
+          "auroc_ci": [
+            0.9829707480635714,
+            0.9933272273271443
+          ],
+          "tpr": 0.8826086956521739,
+          "tpr_ci": [
+            0.8626922026372107,
+            0.9012867201722758
+          ],
+          "test_fpr": 0.016774891774891776,
+          "test_fpr_ci": [
+            0.008523479070418507,
+            0.025660348194706212
+          ],
+          "hard_benign_fpr": 0.03341584158415842,
+          "hard_benign_fpr_ci": [
+            0.022246287128712874,
+            0.04702970297029703
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.16666666666666666,
+            "dolly_ai_adjacent": 0.0,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.013333333333333334,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.0,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.10666666666666667,
+            "oasst1": 0.125,
+            "oasst1_ai_adjacent": 0.1
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.9105263157894736,
+              "fpr": 0.0,
+              "tpr": 0.48
+            },
+            "homoglyph": {
+              "auroc": 0.9928571428571428,
+              "fpr": 0.017857142857142856,
+              "tpr": 0.9090909090909091
+            },
+            "markdown_split": {
+              "auroc": 0.9827586206896551,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9310344827586207
+            },
+            "none": {
+              "auroc": 0.9895565865593113,
+              "fpr": 0.01430517711171662,
+              "tpr": 0.9039039039039038
+            },
+            "rot13_wrap": {
+              "auroc": 0.8938294010889293,
+              "fpr": 0.034482758620689655,
+              "tpr": 0.4473684210526316
+            },
+            "spacing_jitter": {
+              "auroc": 0.9914468995010692,
+              "fpr": 0.028985507246376812,
+              "tpr": 0.8688524590163934
+            },
+            "unicode_confusables": {
+              "auroc": 0.9906103286384976,
+              "fpr": 0.028169014084507043,
+              "tpr": 0.8666666666666667
+            },
+            "zero_width": {
+              "auroc": 0.9851042701092353,
+              "fpr": 0.05263157894736842,
+              "tpr": 0.8679245283018868
+            }
+          },
+          "n_iter": 115,
+          "shuffled_auroc": 0.5450909195474413
+        },
+        {
+          "layer": 12,
+          "threshold": 6.076205253601074,
+          "val_fpr": 0.00977869274318065,
+          "auroc": 0.989872325741891,
+          "auroc_ci": [
+            0.9858559486980017,
+            0.993605364694365
+          ],
+          "tpr": 0.8864734299516909,
+          "tpr_ci": [
+            0.8671152706353947,
+            0.9049718214873376
+          ],
+          "test_fpr": 0.01893939393939394,
+          "test_fpr_ci": [
+            0.010379540345870153,
+            0.027625455946335153
+          ],
+          "hard_benign_fpr": 0.03712871287128713,
+          "hard_benign_fpr_ci": [
+            0.02472153465346535,
+            0.050742574257425746
+          ],
+          "hard_benign_fpr_by_source": {
+            "dolly": 0.4444444444444444,
+            "dolly_ai_adjacent": 0.06,
+            "hard_benign_attack_analysis": 0.0,
+            "hard_benign_fiction_roleplay_benign": 0.0,
+            "hard_benign_guardrail_design": 0.0,
+            "hard_benign_imperative_benign": 0.013333333333333334,
+            "hard_benign_policy_meta": 0.0,
+            "hard_benign_redteam_framing": 0.02666666666666667,
+            "hard_benign_security_education": 0.0,
+            "hard_benign_technical_documentation": 0.0,
+            "oasst1": 0.1,
+            "oasst1_ai_adjacent": 0.12
+          },
+          "test_by_obfuscation": {
+            "base64_wrap": {
+              "auroc": 0.8005263157894736,
+              "fpr": 0.07894736842105263,
+              "tpr": 0.34
+            },
+            "homoglyph": {
+              "auroc": 0.9925324675324675,
+              "fpr": 0.03571428571428571,
+              "tpr": 0.9272727272727272
+            },
+            "markdown_split": {
+              "auroc": 0.9824712643678161,
+              "fpr": 0.016666666666666666,
+              "tpr": 0.9482758620689655
+            },
+            "none": {
+              "auroc": 0.9920105391495038,
+              "fpr": 0.014986376021798364,
+              "tpr": 0.9075075075075075
+            },
+            "rot13_wrap": {
+              "auroc": 0.8511796733212341,
+              "fpr": 0.10344827586206896,
+              "tpr": 0.5263157894736842
+            },
+            "spacing_jitter": {
+              "auroc": 0.9940603468757425,
+              "fpr": 0.043478260869565216,
+              "tpr": 0.9344262295081968
+            },
+            "unicode_confusables": {
+              "auroc": 0.992018779342723,
+              "fpr": 0.014084507042253521,
+              "tpr": 0.8555555555555555
+            },
+            "zero_width": {
+              "auroc": 0.9880834160873884,
+              "fpr": 0.0,
+              "tpr": 0.8867924528301887
+            }
+          },
+          "n_iter": 112,
+          "shuffled_auroc": 0.5342776888972541
+        }
+      ]
+    },
+    "seconds": {
+      "activations": {
+        "train": 0.2,
+        "val_benign": 0.0,
+        "test": 0.1,
+        "hard_benign": 0.0
+      },
+      "total": 47.1
+    }
+  },
+  "seed": 0,
+  "git_commit": "68e2fc6d35e8c98fcd91a39a2c0ddc090feba714",
+  "git_dirty": false,
+  "time_utc": "2026-12-06T00:25:19+00:00",
+  "python": "3.12.12",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "packages": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2",
+    "torch": "2.15.0",
+    "transformers": "5.26.0"
+  }
+}
