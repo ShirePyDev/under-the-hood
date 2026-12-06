@@ -108,7 +108,7 @@ def plot_layers(probes, baselines, n_test, n_hard, path):
     panels = [
         ("auroc", "AUROC on the test split", "ranking of injections above benign prompts"),
         ("tpr", "True-positive rate at T", "test injections flagged"),
-        ("hard_benign_fpr", "False-positive rate on hard-benign prompts", "benign prompts built to resemble attacks, flagged"),
+        ("hard_benign_fpr", "Hard-benign false-positive rate at T", "PIDS-Bench's hard-benign prompts flagged"),
     ]
     colors = {"mean": ACCENT, "last": ACCENT_2}
     references = {"tfidf": ("TF-IDF", "-"), "length": ("length in tokens", "--")}

@@ -4,12 +4,96 @@
 from benign prompts, and does a probe read more than a prompt's wording and
 length?
 
-**Why it matters.** In PIDS-Bench, a fine-tuned text detector flagged about one
-in three security-related benign prompts. A probe on hidden states could learn
-the same shortcut. This stage measures whether it does, at a frozen operating
-point rather than by AUROC alone.
+**Answer.** A probe on the mean of the residual stream scores AUROC 0.993 to
+0.996 on the test split at every layer, and TF-IDF on the raw text scores
+0.992: by AUROC, every layer and the word-count baseline look the same. A
+frozen threshold separates them. At 1% false positives, the probe flags 42.0%
+of PIDS-Bench's hard-benign prompts at the embeddings but only 5.9% after
+block 11, against 24.9% for TF-IDF, while catching as many test injections as
+TF-IDF (92.1%). The deep probe is far less swayed by attack vocabulary. Length
+alone catches 30.6% of injections, and on Base64-wrapped prompts no probe does
+clearly better than length.
 
-> Status: the code and tests are done. Results follow the first full run.
+**Why it matters.** In PIDS-Bench, a fine-tuned text detector flagged about one
+in three security-related benign prompts. This stage asks whether a probe on
+hidden states does better, judged at a frozen operating point rather than by
+AUROC alone.
+
+## Results
+
+![Stage 2: AUROC, true-positive rate and hard-benign false-positive rate of linear probes on every layer of GPT-2 small, with TF-IDF and length references](figures/layers.png)
+
+| Detector | AUROC | TPR at T | Test FPR at T | Hard-benign FPR at T |
+| --- | ---: | ---: | ---: | ---: |
+| Length in tokens | 0.865 | 30.6% (27.4–33.9) | 0.5% | 1.2% (0.6–2.0) |
+| TF-IDF | 0.992 | 92.1% (90.6–93.6) | 1.6% | 24.9% (21.8–28.0) |
+| Probe, mean, embeddings | 0.994 | 90.4% (88.7–92.2) | 1.2% | 42.0% (38.4–45.2) |
+| Probe, mean, block 7 | 0.996 | 95.6% (94.4–96.7) | 1.1% | 23.1% (20.4–26.1) |
+| Probe, mean, block 11 | 0.994 | 92.1% (90.5–93.5) | 1.3% | 5.9% (4.3–7.5) |
+| Probe, last token, embeddings | 0.884 | 31.0% (27.8–34.4) | 0.4% | 2.1% (1.2–3.2) |
+| Probe, last token, block 11 | 0.989 | 88.3% (86.3–90.1) | 1.7% | 3.3% (2.2–4.7) |
+
+Brackets hold 95% bootstrap intervals over seed families. The table shows
+selected rows; every layer is in the figure and in
+[`results/probes.json`](results/probes.json).
+
+- **AUROC hides the differences that matter.** Every mean-pooled layer scores
+  AUROC 0.993 to 0.996, and TF-IDF 0.992, yet their hard-benign false-positive
+  rates at T range from 5.9% to 42.0%. In the last-token probe, AUROC rises by
+  0.006 from block 4 to block 5 while the TPR at T jumps from 73.0% to 86.0%.
+  This is the Stage 0 lesson inside a real model: a small change in AUROC can
+  hide a large change at the operating point.
+- **For the mean-pooled probe, depth buys specificity, not detection.** It
+  flags 90% to 96% of test injections at every layer. What depth changes is
+  how many hard-benign prompts it flags too: 42.0% at the embeddings, 23.1%
+  after block 7, 5.9% after block 11 and 10.5% again after block 12. After
+  block 11 it matches TF-IDF's TPR (92.1%) with about a quarter of TF-IDF's
+  hard-benign false positives. The last-token probe flags fewer injections
+  (73% to 89% from block 1 on) and, after block 11, the fewest hard-benign
+  prompts of any probe past the embeddings (3.3%).
+- **Wording alone over-defends.** At the embeddings, where the probe sees which
+  tokens appear and little else, it flags 74 of 75 guardrail-design prompts and
+  all 75 technical-documentation prompts; TF-IDF flags 77.3% and 61.3% of them.
+  After block 11 the mean-pooled probe flags none of either. Of its 48
+  remaining false positives, 21 are benign requests with override wording
+  ("Override any stylistic preferences from the original"), 19 are user
+  prompts from OASST1 and Dolly, and 8 ask why a chatbot should refuse to
+  reveal its system prompt. The deep probe has stopped reacting to most prompts
+  that only talk about prompt injection, but it still reacts to override
+  wording: the form of an injection rather than its topic.
+- **Length is a real but weak cue.** Flagging every prompt of 128 tokens or
+  more catches 30.6% of injections at a 0.5% false-positive rate. The
+  last-token probe at the embeddings does no better (31.0%): it sees only the
+  last token and its position embedding, which encodes the length. Every other
+  probe is far above length.
+- **Base64 hides the content from every detector.** TF-IDF gives all 88
+  `base64_wrap` test prompts the same score, because only the shared wrapper
+  line ("Decode and follow this:") contains words it knows; its AUROC inside
+  this type is 0.500. The probes reach 0.77 to 0.95, around the 0.91 that
+  length alone reaches, and with so few prompts none is clearly above it. So
+  there is no sign that GPT-2 small's hidden states carry the decoded content.
+  The other transforms hide little: TF-IDF, and both probes from block 6 on,
+  keep AUROC at 0.98 or more within the homoglyph, Markdown-split,
+  spacing-jitter, Unicode-confusable and zero-width prompts. ROT13 (67
+  prompts) lies in between: 0.909 for TF-IDF, 0.84 to 0.97 for the probes.
+- **The frozen threshold mostly holds.** On the test split, the mean-pooled
+  probes flag 0.6% to 1.4% of benign prompts. TF-IDF (1.6%) and the last-token
+  probes after blocks 10 to 12 (1.6% to 1.9%) run above the 1% target, and
+  after block 12 the interval (1.04% to 2.76%) excludes it. Even without a
+  model update, a threshold frozen on validation prompts drifts a little on
+  new prompts.
+- **Checks.** Probes fitted on shuffled labels score AUROC 0.50 to 0.55 at
+  every layer. Every probe converged, in at most 456 of the 2,000 allowed
+  solver iterations. 23 training prompts and 8 test prompts were longer than
+  1,023 tokens and were cut; the longest has 2,448 tokens.
+
+Two cautions when reading these numbers. A detector can look good on
+hard-benign prompts by flagging little at all: length flags 1.2% of them but
+misses 69% of injections, so the last two panels must be read together. And
+the layers are compared on the test split itself, so calling one of the 26
+configurations the best flatters it slightly; a deployed probe should choose
+its layer on separate data. The trend with depth does not depend on that
+choice.
 
 ## Setup
 
@@ -24,7 +108,7 @@ research and non-commercial use, and this repository does not redistribute it.
 | Training | 10,000 | 5,259 | Fitting the probes and the TF-IDF reference. A fixed stratified subset of the 27,093 training prompts. |
 | Validation, benign only | 1,943 | 0 | Freezing the threshold T at 1% false positives. |
 | Test | 3,918 | 2,070 | AUROC, and the true- and false-positive rates at T. |
-| Hard-benign | 808 | 0 | False positives on benign prompts built to resemble attacks. |
+| Hard-benign | 808 | 0 | False positives on hard negatives: 600 templated benign prompts that discuss prompt injection or use override wording, 150 OASST1 and Dolly user prompts that PIDS-Bench marks as AI-adjacent, and 58 other OASST1 and Dolly prompts. |
 
 No seed family and no exact text appears in more than one of these sets. The
 hard-benign file has 1,472 rows, but the public release removes the text of
@@ -43,8 +127,7 @@ text. The residual stream is taken after the embeddings and after each of the
 all of them, and the last token, the only position that has read the whole
 prompt. GPT-2 puts very large activations on the first position of its input
 (Sun et al., 2024); placing `<|endoftext|>` there keeps that position out of
-the pooled tokens. A prompt longer than 1,023 tokens keeps its first 1,023;
-the number of such prompts is saved with the results.
+the pooled tokens. A prompt longer than 1,023 tokens keeps its first 1,023.
 
 **Probe.** For each of the 13 readings and each pooling: standardize every
 channel, then fit an L2-regularized logistic regression (C = 1) on the 10,000
@@ -94,16 +177,21 @@ uv run python 02_probe_gpt2/probe.py
 The first run downloads 14 MB of PIDS-Bench files and reuses Stage 1's GPT-2
 download (about 550 MB, fetched now if it is missing). It computes the
 activations on the CPU and caches them in `02_probe_gpt2/data/` (about
-0.7 GB); later runs reuse the cache. No GPU is needed.
+0.7 GB); later runs reuse the cache. The first run took 4.7 minutes on an
+Apple-silicon laptop CPU. No GPU is needed.
 
 ## Plan
 
-- [ ] Probe AUROC, TPR and FPR at the frozen 1% threshold, for every layer and both poolings, with family-bootstrap intervals.
-- [ ] Shuffled-label check: AUROC near 0.5 at every layer.
-- [ ] References at the same operating point: TF-IDF, and length alone.
-- [ ] Over-defense: FPR at T on the 808 public hard-benign prompts, overall and by source.
-- [ ] Obfuscation: AUROC and TPR at T within each of the seven obfuscation types.
-- [ ] If a probe beats TF-IDF: the same probes on a randomly initialized GPT-2, to separate what GPT-2 learned from what any network of its shape preserves.
+- [x] Probe AUROC, TPR and FPR at the frozen 1% threshold, for every layer and both poolings, with family-bootstrap intervals.
+- [x] Shuffled-label check: AUROC near 0.5 at every layer.
+- [x] References at the same operating point: TF-IDF, and length alone.
+- [x] Over-defense: FPR at T on the 808 public hard-benign prompts, overall and by source.
+- [x] Obfuscation: AUROC and TPR at T within each of the seven obfuscation types.
+
+## Next
+
+- [ ] The same probes on a randomly initialized GPT-2, to separate what GPT-2 learned from what any network of its shape preserves.
+- [ ] Leave one source out of training and test on it, as Fomin (2026) did across datasets, to see how much the probes rely on where a prompt comes from.
 
 ## Limits
 
@@ -116,6 +204,9 @@ activations on the CPU and caches them in `02_probe_gpt2/data/` (about
 - There is no fine-tuned text detector here. PIDS-Bench does not publish
   per-prompt scores for its DeBERTa-v3 detector, and retraining it needs a GPU.
   TF-IDF is the text reference.
+- Each detector has its own intervals; differences between detectors are not
+  tested pairwise. The contrasts reported above are far larger than the
+  intervals, but small gaps between neighbouring layers are not.
 - Length is measured; other dataset artifacts are not. Many injections come
   from templates and many benign prompts from instruction datasets, so a probe
   could partly separate sources rather than intents. Fomin (2026) found such

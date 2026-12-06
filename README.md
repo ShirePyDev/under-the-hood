@@ -43,13 +43,25 @@ model, reaches a held-out loss of 1.90 nats per character on Tiny Shakespeare.
 
 ![Logit lens on GPT-2 small: the most likely next token after every block, for the prompt "Monday, Tuesday, Wednesday, Thursday,"](01_build_gpt/figures/logit_lens.png)
 
+**Stage 2: what a probe reads.** Linear probes on the mean of GPT-2 small's
+residual stream separate PIDS-Bench prompt injections from benign prompts with
+AUROC 0.993 to 0.996 at every layer, and TF-IDF on the raw text nearly matches
+them (0.992). A threshold frozen at 1% false positives shows what AUROC hides:
+on PIDS-Bench's hard-benign prompts, the probe's false-positive rate falls from
+42.0% at the embeddings to 5.9% after block 11, against 24.9% for TF-IDF, while
+it still catches 92.1% of test injections. Length alone catches 30.6%, and on
+Base64-wrapped prompts no probe does clearly better than length.
+[Details](02_probe_gpt2/)
+
+![Stage 2: AUROC, true-positive rate and hard-benign false-positive rate of linear probes on every layer of GPT-2 small, with TF-IDF and length references](02_probe_gpt2/figures/layers.png)
+
 ## Stages
 
 | Stage | Question | Status |
 | --- | --- | --- |
 | [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | Done |
 | [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Done |
-| [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does a probe read more than wording and length? | In progress |
+| [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does a probe read more than wording and length? | Done |
 | [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Not started |
 | 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
 
