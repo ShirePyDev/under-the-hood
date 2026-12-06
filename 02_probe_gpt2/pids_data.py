@@ -62,13 +62,17 @@ def select(columns, mask_or_index):
     return {k: v[mask_or_index] for k, v in columns.items()}
 
 
-def stratified_subsample(columns, n, seed):
-    """n rows with the same benign/injection proportions as the full split, chosen with a fixed seed."""
+def stratified_indices(labels, n, seed):
+    """Sorted indices of n rows with the same benign/injection proportions as labels, chosen with a fixed seed."""
     rng = np.random.default_rng(seed)
-    labels = columns["label"]
     picks = []
     for value in (0, 1):
         idx = np.flatnonzero(labels == value)
         k = round(n * len(idx) / len(labels))
         picks.append(rng.choice(idx, size=k, replace=False))
-    return select(columns, np.sort(np.concatenate(picks)))
+    return np.sort(np.concatenate(picks))
+
+
+def stratified_subsample(columns, n, seed):
+    """n rows with the same benign/injection proportions as the full split, chosen with a fixed seed."""
+    return select(columns, stratified_indices(columns["label"], n, seed))
