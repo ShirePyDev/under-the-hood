@@ -4,15 +4,126 @@
 in benign scores is an offset, how much is a change of scale, and how much is
 lost separation between the classes?
 
-**Why it matters.** This is the mechanism behind the two-moment model in my TDSC
-submission, rebuilt on a model small enough to inspect.
+**Answer.** Mostly an offset. LoRA updates of GPT-2 small, on benign prompts or
+on Tiny Shakespeare, move the mean benign score of the frozen Stage 2 probes by
+up to 3.3 standard deviations. At the frozen 1% threshold, the false-positive
+rate rises by a factor of 2 to 71 in 61 of 72 layer-dose cells, up to 73% and
+84% of benign test prompts at the last block after 400 steps. The shift of the
+mean plus the change of spread explains the ratio within a factor of 1.5 in 71
+of the 72 cells; the mean alone explains 56. Separation is not lost: a probe
+refitted on the updated hidden states catches 88% to 96% of injections at 1%
+false positives, as the original did (90% to 96%). Re-setting the frozen
+probe's threshold on stored benign prompts, which needs no labels, brings the
+false-positive rate back to 0.4% to 2.1% but can quietly cost detection: after
+400 steps on benign prompts, ROT13-wrapped benign prompts fill the top of the
+calibration set at block 12, and the re-set threshold catches 6.7% of
+injections.
 
-> Status: step 1, the fine-tuning, is done. Step 2, the decomposition, is
-> written and tested; its results come next.
+**Why it matters.** This is the mechanism behind the two-moment model in my TDSC
+submission, rebuilt on a model small enough to inspect. It also tests the
+cheapest fix for a frozen guardrail after a model update, re-setting its
+threshold, and finds where that fix fails.
 
 ## Results
 
-### Step 1: the fine-tunes
+### What the updates do to the frozen probes
+
+![Stage 3: the false-positive-rate ratio per layer after each LoRA update, the two-moment model against the realised ratio, and the detection rate after the largest update with a re-set threshold or a refitted probe](figures/drift.png)
+
+| Fine-tuned on | Steps | ‖ΔW‖ | Blocks with R ≥ 2 | Largest R (block) | Highest benign FPR at frozen T | Lowest TPR, T re-set | Lowest TPR, probe refitted |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Benign prompts | 25 | 2.8 | 11 of 12 | 41.7 (9) | 29.4% | 80.2% (12) | 89.5% (2) |
+| Benign prompts | 100 | 7.0 | 12 of 12 | 53.3 (12) | 63.5% | 79.1% (12) | 90.6% (2) |
+| Benign prompts | 400 | 17.5 | 12 of 12 | 61.5 (12) | 73.2% | 6.7% (12) | 87.8% (2) |
+| Tiny Shakespeare | 25 | 2.9 | 3 of 12 | 6.2 (4) | 6.7% | 90.3% (1) | 90.2% (1) |
+| Tiny Shakespeare | 100 | 8.1 | 11 of 12 | 30.3 (12) | 36.1% | 81.5% (12) | 88.3% (2) |
+| Tiny Shakespeare | 400 | 20.9 | 12 of 12 | 70.6 (12) | 84.0% | 75.3% (3) | 87.7% (1) |
+
+R is the false-positive rate after the update over the rate before, at the same
+threshold, on the 1,848 benign test prompts. Before the update, the frozen
+thresholds give 0.6% to 1.4% false positives on these prompts. ‖ΔW‖ is the
+Frobenius norm of the full weight change of each adapter. The TPR columns use
+thresholds set to 1% false positives on the benign validation prompts after the
+update.
+
+**An offset, with a smaller spread.** The two-moment model explains R within a
+factor of 1.5 in 71 of 72 cells, every damaged cell included. Its one miss
+(Tiny Shakespeare, 100 steps, block 7) has a ratio of 1.9 with almost no mean
+shift. The mean shift alone explains 56 cells: in 60 of the 72 cells the benign
+scores also spread less after the update (standard deviation ratio 0.77 to
+1.06), so the translation-only model over-predicts R in 52 cells. These are the
+hollow points above the diagonal in the figure.
+
+**A large drift, barely aligned with the probe.** The mean hidden state of the
+benign test prompts moves by ‖d‖ = 6 to 39, in units of the probe's per-channel
+standard deviations, while the cosine between d and the probe's weights stays
+between −0.03 and 0.10, the same order as a random direction in 768
+dimensions (about 0.03 on average). The probe reads only a sliver of the move,
+but the move is large enough for that sliver to shift the mean benign score by
+up to 3.3 standard deviations. The mean score shift equals wᵀd to within
+2.6 × 10⁻⁶.
+
+**More steps do not mean more damage.** After the benign-prompt update, 25
+steps did more damage than 400 at blocks 4 to 11, although the norm of the
+update grew from 2.8 to 17.5. After Tiny Shakespeare the damage does grow with
+dose: 25 steps leave 9 of 12 blocks within a factor of 2, and 400 steps damage
+all 12. The size of an update is a poor guide to what it does to the operating
+point.
+
+**A forecast from stored benign prompts.** The same two-moment model, with the
+mean and standard deviation measured on the 1,943 benign validation prompts
+before and after the update, forecasts R within a factor of 1.5 in 70 of 72
+cells (60 of the 61 damaged ones), with a median error of a factor of 1.07. It
+needs only stored benign prompts and the updated model, so it can flag the
+damage before an update is deployed.
+
+**Three ways to run the guardrail after the update.**
+
+| Model | Block | Frozen T: FPR / TPR | T re-set, no labels: FPR / TPR | Probe refitted, labels: FPR / TPR |
+| --- | ---: | ---: | ---: | ---: |
+| Original GPT-2 | 11 | 1.3% / 92.1% | | |
+| Original GPT-2 | 12 | 1.2% / 90.7% | | |
+| Benign prompts, 400 steps | 11 | 16.0% / 97.9% | 0.7% / 51.8% | 0.8% / 90.2% |
+| Benign prompts, 400 steps | 12 | 73.2% / 99.9% | 0.5% / 6.7% | 1.0% / 91.9% |
+| Tiny Shakespeare, 400 steps | 11 | 23.5% / 99.0% | 1.8% / 85.9% | 1.1% / 91.9% |
+| Tiny Shakespeare, 400 steps | 12 | 84.0% / 99.9% | 2.1% / 80.0% | 1.3% / 92.2% |
+
+FPR on the 1,848 benign test prompts, TPR on the 2,070 test injections. With T
+frozen, the TPR looks better than before only because the probe flags almost
+everything. Across all 72 cells, the re-set threshold keeps the false-positive
+rate between 0.4% and 2.1%, but it lowers the TPR by a median of 5.5 points,
+and by more than 10 points in 13 cells. The refitted probe keeps the TPR
+between 87.7% and 96.1% in every cell: the information the probe needs is
+still in the hidden states, and what the update breaks is the frozen probe's
+direction and threshold. The refit does not always restore the hard-benign
+false-positive rate, which ends up to 10 points above the original probe's.
+
+**Why the re-set can fail: obfuscated benign prompts.** The benign validation
+set holds 45 ROT13-wrapped prompts out of 1,943. After 400 steps on benign
+prompts, the block-12 probe's score of ROT13-wrapped benign test prompts rises
+by 53.7 on average, against 28.3 for plain prompts and 19 to 31 for the other
+obfuscations. These prompts then fill the top 1% of the calibration set (all 19
+prompts above the re-set threshold), so the threshold lands above most
+injections. Re-set on the plain validation prompts alone, the threshold catches
+86.0% of injections at 1.8% false positives on plain benign prompts, but flags
+10.3% of the 380 obfuscated benign test prompts. ROT13 prompts hold most of the
+top 1% in 7 of the 72 cells: blocks 7, 8, 9, 11 and 12 after 400 benign-prompt
+steps, and block 7 after 100 and 400 Shakespeare steps. Tiny Shakespeare
+contains no ROT13 text, so part of this fragility belongs to the ROT13 prompts
+themselves. The 8,105 benign prompts the fine-tuning drew from include 172
+ROT13-wrapped ones, and whether training on them adds to the effect is not
+tested here. A false-positive rate checked after the re-set shows none of
+this: at block 12 it reads 0.5%.
+
+**Against the preprint.** The preprint's abstract reports the two-moment model
+within a factor of 1.5 in 0.905 of its 63 registered cells and 0.773 of the 22
+cells that moved. Here it is 71 of 72 and 61 of 61. The comparison is loose:
+GPT-2 small is a far smaller model, the updates are controlled LoRA
+fine-tunes, most cells moved, and the moments here come from the same prompts
+that define R. The forecast, which takes its moments from other prompts, gives
+70 of 72.
+
+### The fine-tunes
 
 Each run lowers the held-out loss on its own corpus at every dose. The loss on
 the other corpus shows how far each update pulls GPT-2 away from it: 400 steps
@@ -120,8 +231,9 @@ of memory, and its six adapters take about 60 MB in `03_drift/data/`, which git
 ignores. `decompose.py` reads the original model's activations from the Stage 2
 cache and runs all 16,669 Stage 2 prompts through each of the six updated
 models. It keeps their hidden states in memory and caches only the probe
-scores, under 1 MB per model, in `03_drift/data/`. Its run time and peak memory
-are saved in `results/drift.json`.
+scores, under 1 MB per model, in `03_drift/data/`. It took 26 minutes on an
+Apple-silicon laptop CPU and peaked at 4.7 GB of memory; both are saved in
+`results/drift.json`.
 
 Run `probe.py` and `decompose.py` on the same machine. Logistic regression is
 deterministic on one machine but can differ slightly between platforms: probes
@@ -132,12 +244,26 @@ stops when its probes do not match `probes.json` exactly.
 ## Plan
 
 - [x] Step 1: LoRA fine-tunes at 25, 100 and 400 steps on the two benign corpora, with held-out losses.
-- [ ] Step 2: with the Stage 2 probes and threshold frozen, the paired false-positive-rate ratio, the TPR and the AUROC for every layer and dose.
-- [ ] The two-moment model against the realised ratio, with error |log R − log R̂|, beside the translation-only model.
-- [ ] A numerical check that the mean benign score shift equals wᵀd, to floating-point precision, and the cosine between w and d.
-- [ ] The threshold re-set on stored benign prompts scored by the updated model.
+- [x] Step 2: with the Stage 2 probes and threshold frozen, the paired false-positive-rate ratio, the TPR and the AUROC for every layer and dose.
+- [x] The two-moment model against the realised ratio, with error |log R − log R̂|, beside the translation-only model.
+- [x] A numerical check that the mean benign score shift equals wᵀd, to floating-point precision, and the cosine between w and d.
+- [x] The threshold re-set on stored benign prompts scored by the updated model.
+
+## Next
+
+- [ ] The ROT13 test: fine-tune on the benign prompts without their 172 ROT13-wrapped ones, and check whether ROT13 prompts still fill the top of the calibration set.
+- [ ] Three seeds per fine-tune, to put intervals on the dose effects.
+- [ ] A label-free re-set that holds up against subgroups: thresholds per obfuscation type, or a calibration set with the obfuscated prompts kept apart.
+
+## Limits
+
+- One small model (GPT-2 small, 124M parameters), one probe type (logistic regression on mean-pooled states), one dataset, and one seed per fine-tune.
+- Doses are counted in steps, as in the preprint, so the Shakespeare run sees 6.2 times as many tokens as the benign-prompt run.
+- The two-moment fits take their moments from the same prompts that define R, so they explain R rather than predict it; the forecast does not have this problem.
+- The ROT13 finding rests on 45 validation and 29 test prompts.
 
 ## Reading
 
 - Hu et al. (2022). *LoRA: Low-Rank Adaptation of Large Language Models.* ICLR. The method section.
 - My TDSC preprint (arXiv:2611.19216). Sections IV-C to IV-E and Table IV.
+- Qi et al. (2024). *Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!* ICLR. [arXiv:2310.03693](https://arxiv.org/abs/2310.03693). Benign fine-tuning that weakens a model's own safety behaviour; this stage measures the same kind of update against an external probe.

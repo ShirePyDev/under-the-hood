@@ -56,6 +56,21 @@ prompts no probe does clearly better than length. [Details](02_probe_gpt2/)
 
 ![Stage 2: AUROC, true-positive rate and hard-benign false-positive rate of linear probes on every layer of GPT-2 small, with TF-IDF and length references](02_probe_gpt2/figures/layers.png)
 
+**Stage 3: what fine-tuning moves.** LoRA updates of GPT-2 small, on benign
+prompts or on Tiny Shakespeare, raise the false-positive rate of the frozen
+Stage 2 probes at their 1% threshold by a factor of 2 to 71 in 61 of 72
+layer-dose cells. The shift of the mean benign score plus the change in its
+spread explains the ratio within a factor of 1.5 in 71 of the 72 cells, and the
+same model, fed only stored benign prompts, forecasts it in 70. The classes
+stay separable: a probe refitted on the updated model catches 88% to 96% of
+injections at 1% false positives. Re-setting the threshold without labels is
+not always enough: after 400 steps on benign prompts, ROT13-wrapped benign
+prompts fill the top of the calibration set at the last block, and the re-set
+threshold catches 6.7% of injections while its false-positive rate reads 0.5%.
+[Details](03_drift/)
+
+![Stage 3: the false-positive-rate ratio per layer after each LoRA update, the two-moment model against the realised ratio, and the detection rate after the largest update with a re-set threshold or a refitted probe](03_drift/figures/drift.png)
+
 ## Stages
 
 | Stage | Question | Status |
@@ -63,7 +78,7 @@ prompts no probe does clearly better than length. [Details](02_probe_gpt2/)
 | [00 ROC toy](00_roc_toy/) | Can a detector keep its ranking and still lose its operating point? | Done |
 | [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Done |
 | [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does a probe read more than wording and length? | Done |
-| [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | In progress |
+| [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Done |
 | 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
 
 Each stage folder has its own README: the question, the setup, the results,
@@ -114,3 +129,12 @@ uv run python 00_roc_toy/roc_toy.py
 ```
 
 Each stage's README lists the commands that reproduce its results.
+
+## License and author
+
+The code is released under the [MIT License](LICENSE). The datasets and model
+weights are downloaded from their sources and keep their own licenses; none of
+them is stored in this repository.
+
+Yusuf Khalid Shire, Kookmin University. I write about AI security at
+[yusufkshire.com](https://yusufkshire.com).

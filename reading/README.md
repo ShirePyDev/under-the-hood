@@ -23,6 +23,7 @@ The papers behind each stage.
 | Li and Liu (2024). [InjecGuard: Benchmarking and Mitigating Over-defense in Prompt Injection Guardrail Models](https://arxiv.org/abs/2410.22770). arXiv. | 2 |
 | Hung et al. (2025). [Attention Tracker: Detecting Prompt Injection Attacks in LLMs](https://aclanthology.org/2025.findings-naacl.123/). Findings of NAACL, pp. 2309–2322. | 2, 4 |
 | Hu et al. (2022). [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685). ICLR. | 3 |
+| Qi et al. (2024). [Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!](https://arxiv.org/abs/2310.03693). ICLR. | 3 |
 | Bailey et al. (2026). [Obfuscated Activations Bypass LLM Latent-Space Defenses](https://arxiv.org/abs/2412.09565). ICLR. | 4 |
 
 Books: Murphy, *Probabilistic Machine Learning: An Introduction* (MIT Press, 2022), [free PDF](https://probml.github.io/pml-book/book1.html); Deisenroth, Faisal and Ong, *Mathematics for Machine Learning* (Cambridge University Press, 2020), [free PDF](https://mml-book.com).
