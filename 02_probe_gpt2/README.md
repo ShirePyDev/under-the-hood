@@ -152,8 +152,9 @@ as the probes; the third reports AUROC only.
 - **Length.** The prompt's length in tokens, used directly as the score.
   Injections in PIDS-Bench are much longer than benign prompts (median 302
   against 78 characters in the test split), and character length alone ranks
-  the test prompts with an AUROC of 0.90. A probe can read length too: GPT-2's
-  position embeddings encode it.
+  the test prompts with an AUROC of 0.90 (0.865 for length in tokens, the
+  reference used here). A probe can read length too: GPT-2's position
+  embeddings encode it.
 - **Shuffled labels.** Each probe refitted on permuted training labels. Its
   AUROC should be near 0.5 at every layer. This is a sanity check, not Hewitt
   and Liang's control task, which gives each word type a random label.
@@ -163,22 +164,26 @@ as the probes; the third reports AUROC only.
 | File | What it does |
 | --- | --- |
 | `pids_data.py` | Downloads the four PIDS-Bench files at the pinned commit, checks their SHA-256, loads them as columns and draws the stratified training subset. |
-| `activations.py` | Runs Stage 1's GPT-2 small over every prompt in length-sorted, right-padded batches and pools the residual stream after every block. Caches the result on disk, keyed by a hash of the texts. |
+| `activations.py` | Runs Stage 1's GPT-2 small over every prompt in length-sorted, right-padded batches and pools the residual stream after every block. Caches the result on disk, keyed by a hash of the texts and by the model. |
 | `probe.py` | Fits the probes and the references, freezes T, measures the test and hard-benign prompts, bootstraps the intervals, and saves `results/probes.json` and `figures/layers.png`. |
-| `test_pids_data.py`, `test_activations.py`, `test_probe.py` | Check the data loading and subsampling; that batched, padded pooling equals running one prompt at a time, and that the cache is reused only for the same texts; and the family bootstrap, the operating point against Gaussian formulas, and the figure. No download is needed. |
+| `control.py` | Runs the same protocol on GPT-2 small's architecture with random weights and saves `results/random_init.json` and `figures/random_init.png`. It downloads no weights. |
+| `test_pids_data.py`, `test_activations.py`, `test_probe.py`, `test_control.py` | Check the data loading and subsampling; that batched, padded pooling equals running one prompt at a time, and that the cache is reused only for the same texts and model; the family bootstrap, the operating point against Gaussian formulas, and both figures. No download is needed. |
 
 ## Reproduce
 
 ```bash
 uv run pytest 02_probe_gpt2 lab
 uv run python 02_probe_gpt2/probe.py
+uv run python 02_probe_gpt2/control.py   # after probe.py
 ```
 
-The first run downloads 14 MB of PIDS-Bench files and reuses Stage 1's GPT-2
-download (about 550 MB, fetched now if it is missing). It computes the
-activations on the CPU and caches them in `02_probe_gpt2/data/` (about
-0.7 GB); later runs reuse the cache. The first run took 4.7 minutes on an
-Apple-silicon laptop CPU. No GPU is needed.
+The first run of `probe.py` downloads 14 MB of PIDS-Bench files and reuses
+Stage 1's GPT-2 download (about 550 MB, fetched now if it is missing). It
+computes the activations on the CPU and caches them in `02_probe_gpt2/data/`
+(about 0.7 GB). The first run took 4.7 minutes on an Apple-silicon laptop CPU;
+a run from the cache, like the one saved in `results/probes.json`, takes under
+a minute. `control.py` builds its random model locally, so it downloads
+nothing, and caches another 0.7 GB. No GPU is needed.
 
 ## Plan
 

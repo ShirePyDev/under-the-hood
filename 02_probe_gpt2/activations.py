@@ -25,7 +25,7 @@ import torch
 from lab.paths import use_stage
 
 use_stage("01_build_gpt")
-from model import GPT, GPT2_NAME  # noqa: E402  (the GPT-2 written in Stage 1)
+from model import GPT, GPT2_NAME, GPTConfig  # noqa: E402  (the GPT-2 written in Stage 1)
 
 MAX_TOKENS_PER_BATCH = 4096  # batch size × longest sequence in the batch
 CACHE_KEYS = {"mean", "last", "n_tokens", "texts_sha256", "model"}
@@ -78,19 +78,21 @@ def texts_digest(texts):
     return h.hexdigest()
 
 
-def cached_states(path, texts, tokenizer, model):
+def cached_states(path, texts, tokenizer, model, model_id=GPT2_NAME):
     """Pooled states and token counts for texts, read from path if it was made from the same texts and model.
 
-    Returns a dict with "mean" and "last", float32 arrays of shape (N, L, C), and
-    "n_tokens", each text's length in tokens before truncation. The cache stores
-    the states in half precision, and a fresh run returns the same rounded values,
-    so results do not depend on whether the cache existed.
+    model_id names the weights, so that a cache made with one model is never
+    read for another. Returns a dict with "mean" and "last", float32 arrays of
+    shape (N, L, C), and "n_tokens", each text's length in tokens before
+    truncation. The cache stores the states in half precision, and a fresh run
+    returns the same rounded values, so results do not depend on whether the
+    cache existed.
     """
     digest = texts_digest(texts)
     if path.exists():
         with np.load(path, allow_pickle=False) as cache:
             if (CACHE_KEYS <= set(cache.files) and str(cache["texts_sha256"]) == digest
-                    and str(cache["model"]) == GPT2_NAME):
+                    and str(cache["model"]) == model_id):
                 return {"mean": cache["mean"].astype(np.float32), "last": cache["last"].astype(np.float32),
                         "n_tokens": cache["n_tokens"]}
     token_ids = tokenizer(list(texts), add_special_tokens=False)["input_ids"]  # <|endoftext|> is added below
@@ -99,10 +101,16 @@ def cached_states(path, texts, tokenizer, model):
     mean, last = pooled_states(model, [t[:window] for t in token_ids], tokenizer.bos_token_id)
     mean, last = mean.astype(np.float16), last.astype(np.float16)
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez(path, mean=mean, last=last, n_tokens=n_tokens, texts_sha256=digest, model=GPT2_NAME)
+    np.savez(path, mean=mean, last=last, n_tokens=n_tokens, texts_sha256=digest, model=model_id)
     return {"mean": mean.astype(np.float32), "last": last.astype(np.float32), "n_tokens": n_tokens}
 
 
 def load_gpt2():
     """GPT-2 small (OpenAI weights) in model.py, on the CPU, in evaluation mode."""
     return GPT.from_pretrained(GPT2_NAME).eval()
+
+
+def random_gpt2(seed=0):
+    """GPT-2 small's architecture with model.py's random initialization: no trained weights, nothing downloaded."""
+    torch.manual_seed(seed)
+    return GPT(GPTConfig()).eval()

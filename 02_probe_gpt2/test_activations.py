@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import torch
 
-from activations import batches_by_length, cached_states, pooled_states, texts_digest
+from activations import batches_by_length, cached_states, pooled_states, random_gpt2, texts_digest
 from model import GPT, GPTConfig
 
 TINY = GPTConfig(vocab_size=101, block_size=32, n_layer=2, n_head=4, n_embd=64)
@@ -78,6 +78,29 @@ def test_cache_is_used_only_for_the_same_texts(tmp_path, monkeypatch):
         assert np.array_equal(fresh[key], cached[key])  # identical, fresh or cached
     with pytest.raises(RuntimeError, match="recomputed"):
         cached_states(path, texts[:2], CharTokenizer(), model)  # other texts: the cache does not apply
+
+
+def test_cache_made_with_one_model_is_not_read_for_another(tmp_path, monkeypatch):
+    texts = np.array(["hello", "world"], dtype=object)
+    path = tmp_path / "states.npz"
+    cached_states(path, texts, CharTokenizer(), tiny_model(), model_id="trained")
+
+    def must_not_run(*args, **kwargs):
+        raise RuntimeError("recomputed")
+
+    monkeypatch.setattr("activations.pooled_states", must_not_run)
+    cached_states(path, texts, CharTokenizer(), tiny_model(), model_id="trained")  # same model: read from the cache
+    with pytest.raises(RuntimeError, match="recomputed"):
+        cached_states(path, texts, CharTokenizer(), tiny_model(), model_id="random")
+
+
+def test_random_gpt2_is_gpt2_small_and_reproducible():
+    with torch.device("meta"):  # shapes only, no memory
+        shapes = {name: p.shape for name, p in GPT(GPTConfig()).named_parameters()}
+    a, b = random_gpt2(seed=0), random_gpt2(seed=0)
+    assert {name: p.shape for name, p in a.named_parameters()} == shapes
+    assert torch.equal(a.wte.weight, b.wte.weight)
+    assert not torch.equal(a.wte.weight, random_gpt2(seed=1).wte.weight)
 
 
 def test_texts_digest_depends_on_where_texts_split():

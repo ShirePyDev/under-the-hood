@@ -41,6 +41,7 @@ N_TRAIN = 10_000  # training prompts, a stratified subset of the 27,093 in train
 ALPHA = 0.01  # false-positive rate the threshold is frozen at, on benign validation prompts
 N_BOOT = 1_000
 POOLINGS = {"mean": "mean over tokens", "last": "last token"}
+PROBE = "StandardScaler, then LogisticRegression(C=1.0, max_iter=2000)"
 FIGURES = Path(__file__).resolve().parent / "figures"
 
 
@@ -147,10 +148,8 @@ def plot_layers(probes, baselines, n_test, n_hard, path):
     save(fig, path)
 
 
-def main():
-    from transformers import GPT2TokenizerFast
-
-    start = time.perf_counter()
+def load_sets():
+    """The four prompt sets of this stage, the rows without text in each file, and the training rows available."""
     loaded = {name: pids_data.read_split(pids_data.download(name)) for name in pids_data.FILES}
     train_all, val, test, hard = (loaded[name][0] for name in ("train", "val", "test", "hard_benign"))
     sets = {
@@ -161,19 +160,34 @@ def main():
     }
     for name, cols in sets.items():
         print(f"{name:12s} {len(cols['text']):6,d} prompts ({int(cols['label'].sum()):,} injections)")
+    return sets, {name: dropped for name, (_, dropped) in loaded.items()}, len(train_all["text"])
+
+
+def gpt2_tokenizer():
+    """GPT-2's tokenizer, the same for every model in this stage."""
+    from transformers import GPT2TokenizerFast
 
     tokenizer = GPT2TokenizerFast.from_pretrained(GPT2_NAME)
     assert tokenizer.bos_token == "<|endoftext|>", "each prompt is read after <|endoftext|>"
-    model = load_gpt2()
+    return tokenizer
+
+
+def all_states(sets, tokenizer, model, model_id, prefix):
+    """Pooled states of every set, cached as data/<prefix>_<set>.npz, and the seconds each set took."""
     states, seconds = {}, {}
     for name, cols in sets.items():
         t0 = time.perf_counter()
-        states[name] = cached_states(pids_data.DATA_DIR / f"activations_{name}.npz", cols["text"], tokenizer, model)
+        states[name] = cached_states(pids_data.DATA_DIR / f"{prefix}_{name}.npz", cols["text"], tokenizer, model,
+                                     model_id)
         seconds[name] = round(time.perf_counter() - t0, 1)
         print(f"activations: {name} in {seconds[name]:.0f} s", flush=True)
+    return states, seconds
 
-    y_train = sets["train"]["label"]
-    ev = {
+
+def evaluation_context(sets):
+    """The test labels and obfuscation types, the hard-benign sources, and the bootstrap resamples of both sets."""
+    test, hard = sets["test"], sets["hard_benign"]
+    return {
         "y_test": test["label"],
         "obfuscation": test["obfuscation"],
         "hard_source": hard["source"],
@@ -181,62 +195,92 @@ def main():
         "hard_boot": family_resamples(hard["family"], N_BOOT, SEED + 1),
     }
 
-    def evaluate(score):  # score(name) gives the scores of the prompts in sets[name]
-        return operating_point({name: score(name) for name in ("val_benign", "test", "hard_benign")}, ev)
 
-    def report(label, r):
-        print(f"{label:14s} AUROC {r['auroc']:.4f}  TPR {r['tpr']:6.1%}  test FPR {r['test_fpr']:5.2%}  "
-              f"hard-benign FPR {r['hard_benign_fpr']:6.2%}", end="", flush=True)
+def evaluate(score, ev):
+    """Operating point of a detector; score(name) gives its scores on the prompts of one set."""
+    return operating_point({name: score(name) for name in ("val_benign", "test", "hard_benign")}, ev)
 
-    tfidf_model = fit_tfidf(sets["train"]["text"], y_train)
+
+def report(label, r):
+    print(f"{label:14s} AUROC {r['auroc']:.4f}  TPR {r['tpr']:6.1%}  test FPR {r['test_fpr']:5.2%}  "
+          f"hard-benign FPR {r['hard_benign_fpr']:6.2%}", end="", flush=True)
+
+
+def layer_probes(states, sets, ev, n_layer, shuffled_labels=None):
+    """One probe per layer and pooling, each measured at its frozen threshold.
+
+    With shuffled_labels, each probe is also refitted on them and its test AUROC saved.
+    """
+    y_train = sets["train"]["label"]
+    probes = {}
+    for pooling in POOLINGS:
+        rows = []
+        for layer in range(n_layer + 1):
+            x = {name: states[name][pooling][:, layer] for name in sets}
+            probe = fit_probe(x["train"], y_train)
+            r = {"layer": layer, **evaluate(lambda name: probe.decision_function(x[name]), ev)}
+            r["n_iter"] = int(probe[-1].n_iter_[0])
+            report(f"{pooling} layer {layer}", r)
+            if shuffled_labels is not None:
+                shuffled = fit_probe(x["train"], shuffled_labels)
+                r["shuffled_auroc"] = float(roc_auc_score(ev["y_test"], shuffled.decision_function(x["test"])))
+                print(f"  shuffled-label AUROC {r['shuffled_auroc']:.3f}", end="")
+            print(flush=True)
+            rows.append(r)
+        probes[pooling] = rows
+    return probes
+
+
+def data_summary(sets, dropped, n_train_available, states, block_size):
+    """What the prompts were: sources, sizes, obfuscation and length. It does not depend on the model."""
+    test, hard = sets["test"], sets["hard_benign"]
+    kinds, y_test = test["obfuscation"], test["label"]
+    return {
+        "repository": pids_data.REPO,
+        "commit": pids_data.COMMIT,
+        "sha256": {name: digest for name, (_, digest) in pids_data.FILES.items()},
+        "n_prompts": {name: len(cols["text"]) for name, cols in sets.items()},
+        "n_train_available": n_train_available,
+        "rows_without_text": dropped,
+        "test_families": int(len(np.unique(test["family"]))),
+        "test_by_obfuscation": {kind: {"benign": int(np.sum((kinds == kind) & (y_test == 0))),
+                                       "injection": int(np.sum((kinds == kind) & (y_test == 1)))}
+                                for kind in np.unique(kinds)},
+        "hard_benign_by_source": {src: int(np.sum(hard["source"] == src)) for src in np.unique(hard["source"])},
+        "texts_truncated": {name: int(np.sum(s["n_tokens"] > block_size - 1)) for name, s in states.items()},
+        "max_tokens": {name: int(s["n_tokens"].max()) for name, s in states.items()},
+    }
+
+
+def main():
+    start = time.perf_counter()
+    sets, dropped, n_train_available = load_sets()
+    tokenizer = gpt2_tokenizer()
+    model = load_gpt2()
+    states, seconds = all_states(sets, tokenizer, model, GPT2_NAME, "activations")
+    ev = evaluation_context(sets)
+
+    tfidf_model = fit_tfidf(sets["train"]["text"], sets["train"]["label"])
     baselines = {
-        "tfidf": evaluate(lambda name: tfidf_model.decision_function(list(sets[name]["text"]))),
-        "length": evaluate(lambda name: states[name]["n_tokens"].astype(float)),
+        "tfidf": evaluate(lambda name: tfidf_model.decision_function(list(sets[name]["text"])), ev),
+        "length": evaluate(lambda name: states[name]["n_tokens"].astype(float), ev),
     }
     print()
     for name, r in baselines.items():
         report(name, r)
         print()
 
-    shuffled_labels = np.random.default_rng(SEED).permutation(y_train)
-    probes = {}
-    for pooling in POOLINGS:
-        rows = []
-        for layer in range(model.cfg.n_layer + 1):
-            x = {name: states[name][pooling][:, layer] for name in sets}
-            probe = fit_probe(x["train"], y_train)
-            r = {"layer": layer, **evaluate(lambda name: probe.decision_function(x[name]))}
-            r["n_iter"] = int(probe[-1].n_iter_[0])
-            shuffled = fit_probe(x["train"], shuffled_labels)
-            r["shuffled_auroc"] = float(roc_auc_score(ev["y_test"], shuffled.decision_function(x["test"])))
-            rows.append(r)
-            report(f"{pooling} layer {layer}", r)
-            print(f"  shuffled-label AUROC {r['shuffled_auroc']:.3f}")
-        probes[pooling] = rows
+    shuffled_labels = np.random.default_rng(SEED).permutation(sets["train"]["label"])
+    probes = layer_probes(states, sets, ev, model.cfg.n_layer, shuffled_labels)
 
-    kinds = test["obfuscation"]
     values = {
-        "data": {
-            "repository": pids_data.REPO,
-            "commit": pids_data.COMMIT,
-            "sha256": {name: digest for name, (_, digest) in pids_data.FILES.items()},
-            "n_prompts": {name: len(cols["text"]) for name, cols in sets.items()},
-            "n_train_available": len(train_all["text"]),
-            "rows_without_text": {name: dropped for name, (_, dropped) in loaded.items()},
-            "test_families": int(len(np.unique(test["family"]))),
-            "test_by_obfuscation": {kind: {"benign": int(np.sum((kinds == kind) & (ev["y_test"] == 0))),
-                                           "injection": int(np.sum((kinds == kind) & (ev["y_test"] == 1)))}
-                                    for kind in np.unique(kinds)},
-            "hard_benign_by_source": {src: int(np.sum(hard["source"] == src)) for src in np.unique(hard["source"])},
-            "texts_truncated": {name: int(np.sum(s["n_tokens"] > model.cfg.block_size - 1)) for name, s in states.items()},
-            "max_tokens": {name: int(s["n_tokens"].max()) for name, s in states.items()},
-        },
+        "data": data_summary(sets, dropped, n_train_available, states, model.cfg.block_size),
         "protocol": {
             "model": GPT2_NAME,
             "alpha": ALPHA,
             "n_boot": N_BOOT,
             "poolings": POOLINGS,
-            "probe": "StandardScaler, then LogisticRegression(C=1.0, max_iter=2000)",
+            "probe": PROBE,
             "tfidf": "TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True), then LogisticRegression(C=1.0)",
             "length": "the number of GPT-2 tokens in the text, used directly as the score",
         },
@@ -245,7 +289,8 @@ def main():
         "seconds": {"activations": seconds, "total": round(time.perf_counter() - start, 1)},
     }
     path = save_result("02_probe_gpt2", "probes", values, seed=SEED)
-    plot_layers(probes, baselines, len(test["text"]), len(hard["text"]), FIGURES / "layers.png")
+    plot_layers(probes, baselines, len(sets["test"]["text"]), len(sets["hard_benign"]["text"]),
+                FIGURES / "layers.png")
     print(f"\nsaved {path} and {FIGURES / 'layers.png'} in {values['seconds']['total'] / 60:.1f} minutes")
 
 
