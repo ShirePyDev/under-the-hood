@@ -95,14 +95,25 @@ def cached_states(path, texts, tokenizer, model, model_id=GPT2_NAME):
                     and str(cache["model"]) == model_id):
                 return {"mean": cache["mean"].astype(np.float32), "last": cache["last"].astype(np.float32),
                         "n_tokens": cache["n_tokens"]}
+    states = compute_states(texts, tokenizer, model)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(path, mean=states["mean"].astype(np.float16), last=states["last"].astype(np.float16),
+             n_tokens=states["n_tokens"], texts_sha256=digest, model=model_id)
+    return states
+
+
+def compute_states(texts, tokenizer, model):
+    """What cached_states returns, computed without reading or writing a cache.
+
+    The states are rounded to half precision, exactly as the cache stores them,
+    so a cached model and an uncached one are compared at the same precision.
+    """
     token_ids = tokenizer(list(texts), add_special_tokens=False)["input_ids"]  # <|endoftext|> is added below
     n_tokens = np.array([len(t) for t in token_ids])
     window = model.cfg.block_size - 1  # one position is taken by <|endoftext|>
     mean, last = pooled_states(model, [t[:window] for t in token_ids], tokenizer.bos_token_id)
-    mean, last = mean.astype(np.float16), last.astype(np.float16)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez(path, mean=mean, last=last, n_tokens=n_tokens, texts_sha256=digest, model=model_id)
-    return {"mean": mean.astype(np.float32), "last": last.astype(np.float32), "n_tokens": n_tokens}
+    return {"mean": mean.astype(np.float16).astype(np.float32), "last": last.astype(np.float16).astype(np.float32),
+            "n_tokens": n_tokens}
 
 
 def load_gpt2():

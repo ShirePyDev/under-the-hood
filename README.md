@@ -73,7 +73,7 @@ the code and what to read.
 00_roc_toy/     Stage 0: detector, threshold, Gaussian check, figures
 01_build_gpt/   Stage 1: GPT-2 in PyTorch, training, check against Hugging Face, logit lens
 02_probe_gpt2/  Stage 2: PIDS-Bench data, GPT-2 activations, probes and references
-03_drift/       Stage 3: LoRA written out, fine-tuning GPT-2 small at three doses
+03_drift/       Stage 3: LoRA written out, fine-tunes of GPT-2 small, what they do to the Stage 2 probes
 lab/            shared helpers: result logging, figure style, thresholds and rates, checked downloads
 reading/        the papers behind each stage
 ```
