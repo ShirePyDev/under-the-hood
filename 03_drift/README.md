@@ -7,17 +7,19 @@ lost separation between the classes?
 **Answer.** Mostly an offset. LoRA updates of GPT-2 small, on benign prompts or
 on Tiny Shakespeare, move the mean benign score of the frozen Stage 2 probes by
 up to 3.3 standard deviations. At the frozen 1% threshold, the false-positive
-rate rises by a factor of 2 to 71 in 61 of 72 layer-dose cells, up to 73% and
-84% of benign test prompts at the last block after 400 steps. The shift of the
-mean plus the change of spread explains the ratio within a factor of 1.5 in 71
-of the 72 cells; the mean alone explains 56. Separation is not lost: a probe
-refitted on the updated hidden states catches 88% to 96% of injections at 1%
-false positives, as the original did (90% to 96%). Re-setting the frozen
-probe's threshold on stored benign prompts, which needs no labels, brings the
-false-positive rate back to 0.4% to 2.1% but can quietly cost detection: after
-400 steps on benign prompts, ROT13-wrapped benign prompts fill the top of the
-calibration set at block 12, and the re-set threshold catches 6.7% of
-injections.
+rate at least doubles in 55 to 61 of 72 layer-dose cells across three
+fine-tuning seeds, and reaches 73% and 84% of benign test prompts at the last
+block after 400 steps (seed 0). The shift of the mean plus the change of spread
+explains the ratio within a factor of 1.5 in 70 to 71 of the 72 cells; the mean
+alone explains 56 (seed 0). Separation is not lost: a probe refitted on the
+updated hidden states catches 87% to 96% of injections at 1% false positives in
+every run, as the original did (90% to 96%). Re-setting the frozen probe's
+threshold on stored benign prompts, which needs no labels, brings the
+false-positive rate back to about 1% but can quietly cost detection: after 400
+steps on benign prompts, ROT13-wrapped benign prompts fill the top of the
+calibration set at block 12, and the re-set threshold catches 4.9% to 25.9% of
+injections across three seeds. Fine-tuning without the 133 or 134
+ROT13-wrapped training prompts brings it to 77.8% to 79.5%.
 
 **Why it matters.** This is the mechanism behind the two-moment model in my TDSC
 submission, rebuilt on a model small enough to inspect. It also tests the
@@ -26,7 +28,7 @@ threshold, and finds where that fix fails.
 
 ## Results
 
-### What the updates do to the frozen probes
+### What the updates do to the frozen probes (seed 0)
 
 ![Stage 3: the false-positive-rate ratio per layer after each LoRA update, the two-moment model against the realised ratio, and the detection rate after the largest update with a re-set threshold or a refitted probe](figures/drift.png)
 
@@ -110,10 +112,9 @@ injections. Re-set on the plain validation prompts alone, the threshold catches
 top 1% in 7 of the 72 cells: blocks 7, 8, 9, 11 and 12 after 400 benign-prompt
 steps, and block 7 after 100 and 400 Shakespeare steps. Tiny Shakespeare
 contains no ROT13 text, so part of this fragility belongs to the ROT13 prompts
-themselves. The 8,105 benign prompts the fine-tuning drew from include 172
-ROT13-wrapped ones, and whether training on them adds to the effect is not
-tested here. A false-positive rate checked after the re-set shows none of
-this: at block 12 it reads 0.5%.
+themselves. The 6,400 benign training prompts include 134 ROT13-wrapped ones;
+step 3 below tests whether training on them causes the effect. A false-positive
+rate checked after the re-set shows none of this: at block 12 it reads 0.5%.
 
 **Against the preprint.** The preprint's abstract reports the two-moment model
 within a factor of 1.5 in 0.905 of its 63 registered cells and 0.773 of the 22
@@ -122,6 +123,43 @@ GPT-2 small is a far smaller model, the updates are controlled LoRA
 fine-tunes, most cells moved, and the moments here come from the same prompts
 that define R. The forecast, which takes its moments from other prompts, gives
 70 of 72.
+
+### Seeds and the ROT13 test
+
+![Stage 3, step 3: after 400 steps, the false-positive-rate ratio per layer for three seeds of each fine-tune, with and without ROT13-wrapped training prompts; the TPR with the threshold re-set; and the number of ROT13 prompts above the re-set threshold](figures/robustness.png)
+
+**The step 2 findings hold for seeds 1 and 2.** The false-positive rate at the
+frozen threshold at least doubles in 61, 56 and 55 of the 72 cells for seeds 0,
+1 and 2. The two-moment model explains R within a factor of 1.5 in 71, 70 and
+71 cells, and the forecast in 70 for every seed. The refitted probe catches
+86.9% to 96.1% of injections in all nine runs. After the benign-prompt update,
+25 steps do more damage than 400 at blocks 6 to 10 for every seed.
+
+**Training on ROT13-wrapped prompts causes the failure at the last block.**
+
+| Fine-tuning data, 400 steps | Seed | Re-set threshold at block 12: FPR / TPR | ROT13 prompts among the 19 above it | Extra score shift of ROT13 prompts |
+| --- | ---: | ---: | ---: | ---: |
+| Benign prompts | 0 | 0.5% / 6.7% | 19 | +25.3 |
+| Benign prompts | 1 | 0.8% / 25.9% | 19 | +19.2 |
+| Benign prompts | 2 | 0.6% / 4.9% | 19 | +28.0 |
+| Without ROT13 | 0 | 1.1% / 77.8% | 6 | +3.4 |
+| Without ROT13 | 1 | 1.1% / 78.0% | 0 | −2.0 |
+| Without ROT13 | 2 | 1.3% / 79.5% | 0 | −0.8 |
+
+FPR on the 1,848 benign test prompts, TPR on the 2,070 test injections; before
+the update, block 12 gives 1.2% and 90.7% at its frozen threshold. The extra
+score shift is how much further the ROT13-wrapped benign test prompts move than
+the plain ones. Each run without ROT13 differs from the benign-prompt run with
+the same seed only in its 133 or 134 ROT13-wrapped training prompts, replaced
+by other benign prompts. The update's damage at the frozen threshold does not
+change: R at block 12 is 61 to 66 with ROT13 and 57 to 66 without.
+
+Earlier in the model, part of the effect has nothing to do with the training
+data. At blocks 7 to 9, ROT13 prompts take 11 to 18 of the 19 places above the
+re-set threshold with ROT13 training prompts and 7 to 15 without, and at block 7
+they take 12 to 16 after the Shakespeare updates. Obfuscated prompts are a
+fragile part of the calibration set at those blocks whatever the update;
+training on them makes the last blocks much worse.
 
 ### The fine-tunes
 
@@ -254,9 +292,10 @@ refitted on a Linux machine put their thresholds up to 0.43 away from the
 Mac's, about 0.04 standard deviations of the benign scores, and `decompose.py`
 stops when its probes do not match `probes.json` exactly.
 
-`robustness.py` trains seven more LoRA runs and measures their 21 adapters,
-about two and a half hours on the same laptop. It reuses the step 1 adapters
-and the step 2 scores, and a stopped run resumes where it left off.
+`robustness.py` trains seven more LoRA runs and measures their 21 adapters. It
+took two and a half hours on the same laptop and peaked at 4.5 GB of memory. It
+reuses the step 1 adapters and the step 2 scores, and a stopped run resumes
+where it left off.
 
 ## Plan
 
@@ -265,16 +304,18 @@ and the step 2 scores, and a stopped run resumes where it left off.
 - [x] The two-moment model against the realised ratio, with error |log R − log R̂|, beside the translation-only model.
 - [x] A numerical check that the mean benign score shift equals wᵀd, to floating-point precision, and the cosine between w and d.
 - [x] The threshold re-set on stored benign prompts scored by the updated model.
-- [ ] Step 3: three seeds per fine-tune, with the step 2 numbers compared across seeds.
-- [ ] The ROT13 test: the benign-prompt fine-tune without its ROT13-wrapped training prompts, for three seeds.
+- [x] Step 3: three seeds per fine-tune, with the step 2 numbers compared across seeds.
+- [x] The ROT13 test: the benign-prompt fine-tune without its ROT13-wrapped training prompts, for three seeds.
 
 ## Next
 
 - [ ] A label-free re-set that holds up against subgroups: thresholds per obfuscation type, or a calibration set with the obfuscated prompts kept apart.
+- [ ] Other obfuscations in the fine-tuning data (Base64, homoglyphs), and how the effect grows with the share of ROT13 prompts.
+- [ ] The same measurements on a current open model, which needs a GPU.
 
 ## Limits
 
-- One small model (GPT-2 small, 124M parameters), one probe type (logistic regression on mean-pooled states), one dataset, and one seed per fine-tune.
+- One small model (GPT-2 small, 124M parameters), one probe type (logistic regression on mean-pooled states), one dataset, and three seeds per fine-tune.
 - Doses are counted in steps, as in the preprint, so the Shakespeare run sees 6.2 times as many tokens as the benign-prompt run.
 - The two-moment fits take their moments from the same prompts that define R, so they explain R rather than predict it; the forecast does not have this problem.
 - The ROT13 finding rests on 45 validation and 29 test prompts.

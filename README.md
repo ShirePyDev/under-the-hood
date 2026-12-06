@@ -57,16 +57,18 @@ prompts no probe does clearly better than length. [Details](02_probe_gpt2/)
 ![Stage 2: AUROC, true-positive rate and hard-benign false-positive rate of linear probes on every layer of GPT-2 small, with TF-IDF and length references](02_probe_gpt2/figures/layers.png)
 
 **Stage 3: what fine-tuning moves.** LoRA updates of GPT-2 small, on benign
-prompts or on Tiny Shakespeare, raise the false-positive rate of the frozen
-Stage 2 probes at their 1% threshold by a factor of 2 to 71 in 61 of 72
-layer-dose cells. The shift of the mean benign score plus the change in its
-spread explains the ratio within a factor of 1.5 in 71 of the 72 cells, and the
-same model, fed only stored benign prompts, forecasts it in 70. The classes
-stay separable: a probe refitted on the updated model catches 88% to 96% of
-injections at 1% false positives. Re-setting the threshold without labels is
-not always enough: after 400 steps on benign prompts, ROT13-wrapped benign
-prompts fill the top of the calibration set at the last block, and the re-set
-threshold catches 6.7% of injections while its false-positive rate reads 0.5%.
+prompts or on Tiny Shakespeare, at least double the false-positive rate of the
+frozen Stage 2 probes at their 1% threshold in 55 to 61 of 72 layer-dose cells,
+across three fine-tuning seeds. The shift of the mean benign score plus the
+change in its spread explains the ratio within a factor of 1.5 in 70 to 71 of
+the 72 cells, and the same model, fed only stored benign prompts, forecasts it
+in 70. The classes stay separable: a probe refitted on the updated model
+catches 87% to 96% of injections at 1% false positives. Re-setting the
+threshold without labels is not always enough: after 400 steps on benign
+prompts, ROT13-wrapped benign prompts fill the top of the calibration set at
+the last block, and the re-set threshold catches 5% to 26% of injections while
+its false-positive rate stays under 1%. Removing the 133 or 134 ROT13-wrapped
+prompts from the fine-tuning data brings it back to 78% to 80%.
 [Details](03_drift/)
 
 ![Stage 3: the false-positive-rate ratio per layer after each LoRA update, the two-moment model against the realised ratio, and the detection rate after the largest update with a re-set threshold or a refitted probe](03_drift/figures/drift.png)
