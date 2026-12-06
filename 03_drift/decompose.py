@@ -18,10 +18,18 @@ applied unchanged. As in the TDSC preprint:
   the probe standardizes its inputs: the mean benign score moves by exactly
   wᵀd, and the cosine between w and d says how much of the drift the probe
   sees;
-- the TPR at T, the AUROC of the frozen probe, and the AUROC of a probe fitted
-  again on the updated hidden states;
-- the threshold re-set: T recomputed on the benign validation prompts scored
-  by the updated model, which needs no labels.
+- the TPR at T and the AUROC of the frozen probe;
+- the forecast: the two-moment model with the mean and standard deviation
+  taken from the benign validation prompts before and after the update, which
+  needs only stored benign prompts, no test prompts and no labels;
+- three ways to run the guardrail after the update, each judged at the same
+  operating point (1% false positives on the benign validation prompts): keep
+  T frozen; re-set T on the benign validation prompts scored by the updated
+  model (no labels); or fit the probe again on the updated hidden states
+  (labels needed);
+- by obfuscation type: how far the benign test scores move, and which benign
+  validation prompts sit above the re-set threshold, with the threshold also
+  re-set on the plain (unobfuscated) prompts alone.
 
 The updated models' hidden states are computed in memory and not cached (each
 model's would take 0.7 GB of disk); the scores derived from them are cached,
@@ -33,7 +41,9 @@ small, in 03_drift/data/. Run from the repository root, after finetune.py
 
 import hashlib
 import json
+import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -41,6 +51,11 @@ import numpy as np
 import torch
 from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator, PercentFormatter
 from sklearn.metrics import roc_auc_score
+
+try:
+    import resource  # peak memory, on macOS and Linux
+except ImportError:
+    resource = None
 
 from finetune import ALPHA as LORA_ALPHA
 from finetune import CORPORA, DATA, RANK
@@ -62,6 +77,7 @@ STAGE2_RESULTS = HERE.parent / "02_probe_gpt2" / "results" / "probes.json"
 WITHIN = 1.5  # a predicted ratio within a factor of 1.5 of the realised one counts as explained (TDSC)
 DAMAGED = 2.0  # R >= 2 or R <= 1/2 counts as a damaged operating point (TDSC)
 EVAL_SETS = ("val_benign", "test", "hard_benign")
+SCORES_VERSION = "2"  # part of the score-cache key: change it when scores_after caches something new
 
 
 def floored_fpr(scores, T):
@@ -69,9 +85,14 @@ def floored_fpr(scores, T):
     return max(float(np.mean(scores >= T)), 1.0 / len(scores))
 
 
+def moved(scores, ref_before, ref_after):
+    """scores shifted and rescaled the way that takes ref_before's mean and standard deviation to ref_after's."""
+    return ref_after.mean() + (scores - ref_before.mean()) * (ref_after.std() / ref_before.std())
+
+
 def two_moment(pre, post):
     """Scores from before the update moved to the mean and standard deviation of the scores after it."""
-    return post.mean() + (pre - pre.mean()) * (post.std() / pre.std())
+    return moved(pre, pre, post)
 
 
 def translation(pre, post):
@@ -88,6 +109,14 @@ def update_norm(state, scale):
     return total ** 0.5
 
 
+def peak_memory_gb():
+    """Largest resident memory of this process so far, in GB, or None where the OS does not report it."""
+    if resource is None:
+        return None
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss  # bytes on macOS, kilobytes on Linux
+    return round(peak / (1e9 if sys.platform == "darwin" else 1e6), 2)
+
+
 def probe_fingerprint(probes):
     """SHA-256 of every frozen probe's scaler and weights, so cached scores are reused only for the same probes."""
     h = hashlib.sha256()
@@ -97,26 +126,42 @@ def probe_fingerprint(probes):
     return h.hexdigest()
 
 
+def share_at_or_above(scores, T):
+    """Share of scores at or above T, or None for an empty set."""
+    return float(np.mean(scores >= T)) if len(scores) else None
+
+
 def layer_metrics(probe, before, after, T, ev):
     """Everything this stage measures for one layer.
 
     before, after: scores of the frozen probe on "val_benign", "test" and
-    "hard_benign", from the original and the updated model. Also needed:
+    "hard_benign", from the original and the updated model. after also holds
     "z_shift", the standardized mean change d of the benign test prompts'
-    hidden states, in after.
+    hidden states, and "refit_val_benign", "refit_test" and "refit_hard_benign",
+    the scores of the probe fitted again on the updated hidden states. ev holds
+    the test labels and bootstrap resamples (probe.evaluation_context), plus the
+    obfuscation type of every test prompt ("obfuscation") and of every benign
+    validation prompt ("val_obfuscation").
     """
-    neg, pos = ev["y_test"] == 0, ev["y_test"] == 1
-    e0, e1 = before["test"][neg], after["test"][neg]
+    y = ev["y_test"]
+    neg, pos = y == 0, y == 1
+    e0, e1 = before["test"][neg], after["test"][neg]  # benign test scores
+    v0, v1 = before["val_benign"], after["val_benign"]
+    inj0, inj1 = before["test"][pos], after["test"][pos]
     fpr0, fpr1 = floored_fpr(e0, T), floored_fpr(e1, T)
     R = fpr1 / fpr0
     R2 = floored_fpr(two_moment(e0, e1), T) / fpr0
     R1 = floored_fpr(translation(e0, e1), T) / fpr0
+    Rf = floored_fpr(moved(e0, v0, v1), T) / fpr0
     boot = [floored_fpr(after["test"][i][neg[i]], T) / floored_fpr(before["test"][i][neg[i]], T)
             for i in ev["test_boot"]]
     w, d = probe[-1].coef_[0], after["z_shift"]
     norm_d = float(np.linalg.norm(d))
-    T_reset = threshold_at_fpr(after["val_benign"], FPR_TARGET)
-    y = ev["y_test"]
+    T_reset = threshold_at_fpr(v1, FPR_TARGET)
+    obf, val_obf = ev["obfuscation"][neg], ev["val_obfuscation"]
+    T_plain = threshold_at_fpr(v1[val_obf == "none"], FPR_TARGET)
+    rt = after["refit_test"]
+    T_refit = threshold_at_fpr(after["refit_val_benign"], FPR_TARGET)
     return {
         "R": R,
         "R_ci": interval(boot),
@@ -124,15 +169,20 @@ def layer_metrics(probe, before, after, T, ev):
         "fpr_after": fpr1,
         "R_two_moment": R2,
         "R_translation": R1,
+        "R_forecast": Rf,
         "error_two_moment": float(abs(np.log(R) - np.log(R2))),
         "error_translation": float(abs(np.log(R) - np.log(R1))),
+        "error_forecast": float(abs(np.log(R) - np.log(Rf))),
         "mean_shift": float(e1.mean() - e0.mean()),
         "wTd": float(w @ d),
+        "score_sd_before": float(e0.std()),
+        "mean_shift_sd": float((e1.mean() - e0.mean()) / e0.std()),
         "sd_ratio": float(e1.std() / e0.std()),
+        "mean_shift_injections": float(inj1.mean() - inj0.mean()),
         "norm_d": norm_d,
         "cos_w_d": float(w @ d / (np.linalg.norm(w) * norm_d)) if norm_d > 0 else None,
-        "tpr_before": float(np.mean(before["test"][pos] >= T)),
-        "tpr_after": float(np.mean(after["test"][pos] >= T)),
+        "tpr_before": float(np.mean(inj0 >= T)),
+        "tpr_after": float(np.mean(inj1 >= T)),
         "hard_benign_fpr_before": float(np.mean(before["hard_benign"] >= T)),
         "hard_benign_fpr_after": float(np.mean(after["hard_benign"] >= T)),
         "auroc_before": float(roc_auc_score(y, before["test"])),
@@ -140,7 +190,20 @@ def layer_metrics(probe, before, after, T, ev):
         "threshold": float(T),
         "threshold_reset": float(T_reset),
         "fpr_after_reset": float(np.mean(e1 >= T_reset)),
-        "tpr_after_reset": float(np.mean(after["test"][pos] >= T_reset)),
+        "tpr_after_reset": float(np.mean(inj1 >= T_reset)),
+        "hard_benign_fpr_after_reset": float(np.mean(after["hard_benign"] >= T_reset)),
+        "refit_auroc": float(roc_auc_score(y, rt)),
+        "refit_threshold": float(T_refit),
+        "refit_fpr": float(np.mean(rt[neg] >= T_refit)),
+        "refit_tpr": float(np.mean(rt[pos] >= T_refit)),
+        "refit_hard_benign_fpr": float(np.mean(after["refit_hard_benign"] >= T_refit)),
+        "benign_shift_by_obfuscation": {str(o): float(e1[obf == o].mean() - e0[obf == o].mean())
+                                        for o in sorted(set(obf))},
+        "above_reset_by_obfuscation": {str(o): int(n) for o, n in sorted(Counter(val_obf[v1 >= T_reset]).items())},
+        "threshold_reset_plain": float(T_plain),
+        "tpr_after_reset_plain": float(np.mean(inj1 >= T_plain)),
+        "fpr_after_reset_plain": share_at_or_above(e1[obf == "none"], T_plain),
+        "fpr_after_reset_plain_on_obfuscated": share_at_or_above(e1[obf != "none"], T_plain),
     }
 
 
@@ -151,7 +214,11 @@ def updated_gpt2(adapter):
 
 
 def scores_after(adapter, sets, tokenizer, probes, neg_mean_before, scaler_scales, cache_key):
-    """Frozen-probe scores, standardized drift and refit AUROC for one adapter, from the cache if it matches."""
+    """Scores of the frozen and the refitted probes, and the standardized drift, for one adapter.
+
+    Read from the cache if it was made with the same key. Every array has one
+    row per layer.
+    """
     path = DATA / f"scores_{adapter.stem}.npz"
     if path.exists():
         with np.load(path, allow_pickle=False) as cache:
@@ -159,14 +226,14 @@ def scores_after(adapter, sets, tokenizer, probes, neg_mean_before, scaler_scale
                 return {k: cache[k] for k in cache.files if k != "key"}
     model = updated_gpt2(adapter)
     states = {name: compute_states(cols["text"], tokenizer, model)["mean"] for name, cols in sets.items()}
+    del model
     neg = sets["test"]["label"] == 0
-    out = {f"scores_{name}": np.stack([p.decision_function(states[name][:, k]) for k, p in enumerate(probes)])
-           for name in EVAL_SETS}
+    refits = [fit_probe(states["train"][:, k], sets["train"]["label"]) for k in range(len(probes))]
+    out = {}
+    for name in EVAL_SETS:
+        out[f"scores_{name}"] = np.stack([p.decision_function(states[name][:, k]) for k, p in enumerate(probes)])
+        out[f"refit_{name}"] = np.stack([p.decision_function(states[name][:, k]) for k, p in enumerate(refits)])
     out["z_shift"] = (states["test"][neg].mean(0, dtype=np.float64) - neg_mean_before) / scaler_scales  # (L, C)
-    out["refit_auroc"] = np.array([
-        roc_auc_score(sets["test"]["label"],
-                      fit_probe(states["train"][:, k], sets["train"]["label"]).decision_function(states["test"][:, k]))
-        for k in range(len(probes))])
     np.savez(path, key=cache_key, **out)
     return out
 
@@ -242,23 +309,23 @@ def plot_drift(results, path):
     style_axes(ax)
 
     ax = axes[1, 1]
-    largest = [run[list(run)[-1]]["layers"] for run in results.values()]
-    top = max(FPR_TARGET, *(r[k] for rows in largest for r in rows for k in ("fpr_after", "fpr_after_reset")))
+    first = next(iter(results.values()))
+    rows = first[list(first)[-1]]["layers"]
+    layers = np.arange(len(rows))
+    ax.plot(layers, [r["tpr_before"] for r in rows], color=NEUTRAL, linewidth=2, marker="o", markersize=3.5,
+            label="original GPT-2")
     for corpus, run in results.items():
         rows = run[list(run)[-1]]["layers"]
-        layers = np.arange(len(rows))
-        ax.plot(layers, [r["fpr_after"] for r in rows], color=colors[corpus], linewidth=2, marker="o",
-                markersize=3.5, label=f"{CORPORA[corpus]}, frozen T")
-        ax.plot(layers, [r["fpr_after_reset"] for r in rows], color=colors[corpus], linewidth=2, linestyle="--",
-                label=f"{CORPORA[corpus]}, T re-set")
-    ax.axhline(FPR_TARGET, color=INK_2, linewidth=1)
-    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=1))
-    ax.set_ylim(0, 1.5 * top)  # room for the legend above the lines
+        ax.plot(layers, [r["tpr_after_reset"] for r in rows], color=colors[corpus], linewidth=2, marker="o",
+                markersize=3.5, label=f"{CORPORA[corpus]}: T re-set, no labels")
+        ax.plot(layers, [r["refit_tpr"] for r in rows], color=colors[corpus], linewidth=2, linestyle="--",
+                label=f"{CORPORA[corpus]}: probe refitted, labels")
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_ylim(0, 1.02)
     ax.set_xticks(layers, ["emb"] + [str(i) for i in layers[1:]])
     ax.set_xlabel("residual stream after block", color=INK_2, fontsize=9)
-    ax.set_title("Benign test FPR after the largest dose", loc="left", color=INK, fontsize=11, fontweight="bold",
-                 pad=20)
-    ax.text(0, 1.035, f"target {FPR_TARGET:.0%}; re-set on benign validation prompts, no labels",
+    ax.set_title("Detection after the largest dose", loc="left", color=INK, fontsize=11, fontweight="bold", pad=20)
+    ax.text(0, 1.035, f"TPR on test injections, threshold at {FPR_TARGET:.0%} FPR on benign validation prompts",
             transform=ax.transAxes, color=INK_2, fontsize=9)
     ax.legend(frameon=False, fontsize=8.5, labelcolor=INK, loc="best")
     style_axes(ax)
@@ -282,6 +349,7 @@ def main():
     tokenizer = gpt2_tokenizer()
     base, _ = all_states(sets, tokenizer, load_gpt2(), GPT2_NAME, "activations")  # Stage 2's cache
     ev = evaluation_context(sets)
+    ev["val_obfuscation"] = sets["val_benign"]["obfuscation"]
     n_layers = base["train"]["mean"].shape[1]
 
     probes = [fit_probe(base["train"]["mean"][:, k], sets["train"]["label"]) for k in range(n_layers)]
@@ -305,21 +373,21 @@ def main():
             assert sha256(path) == adapter["sha256"], f"{path} is not the adapter finetune.py saved"
             print(f"{CORPORA[corpus]}, {dose} steps ...", flush=True)
             t0 = time.perf_counter()
-            after = scores_after(path, sets, tokenizer, probes, neg_mean_before, scales, key_base + adapter["sha256"])
+            after = scores_after(path, sets, tokenizer, probes, neg_mean_before, scales,
+                                 key_base + adapter["sha256"] + SCORES_VERSION)
             rows = []
             for k in range(n_layers):
-                layer_after = {name: after[f"scores_{name}"][k] for name in EVAL_SETS}
-                layer_after["z_shift"] = after["z_shift"][k]
-                r = layer_metrics(probes[k], {name: before[name][k] for name in EVAL_SETS}, layer_after,
-                                  thresholds[k], ev)
-                r["refit_auroc"] = float(after["refit_auroc"][k])
-                rows.append(r)
+                layer_after = {key: after[key][k] for key in after}
+                layer_after.update({name: after[f"scores_{name}"][k] for name in EVAL_SETS})
+                rows.append(layer_metrics(probes[k], {name: before[name][k] for name in EVAL_SETS}, layer_after,
+                                          thresholds[k], ev))
             state = torch.load(path, weights_only=True)
             results[corpus][dose] = {"update_norm": update_norm(state, LORA_ALPHA / RANK), "layers": rows,
                                      "seconds": round(time.perf_counter() - t0, 1)}
             worst = max(rows[1:], key=lambda r: abs(np.log(r["R"])))
             print(f"  largest |log R| at block {rows.index(worst)}: R = {worst['R']:.2f}; "
-                  f"two-moment R̂ = {worst['R_two_moment']:.2f}", flush=True)
+                  f"two-moment R̂ = {worst['R_two_moment']:.2f}; lowest TPR with T re-set: "
+                  f"{min(r['tpr_after_reset'] for r in rows):.3f}", flush=True)
 
     layer0 = [d["layers"][0] for run in results.values() for d in run.values()]
     largest_layer0_shift = max(abs(r["mean_shift"]) for r in layer0)
@@ -345,11 +413,15 @@ def main():
             "translation_within": sum(r["error_translation"] <= np.log(WITHIN) for r in cells),
             "two_moment_within_damaged": sum(r["error_two_moment"] <= np.log(WITHIN) for r in damaged),
             "translation_within_damaged": sum(r["error_translation"] <= np.log(WITHIN) for r in damaged),
+            "forecast_within": sum(r["error_forecast"] <= np.log(WITHIN) for r in cells),
+            "forecast_within_damaged": sum(r["error_forecast"] <= np.log(WITHIN) for r in damaged),
             "median_error_two_moment": float(np.median([r["error_two_moment"] for r in cells])),
             "median_error_translation": float(np.median([r["error_translation"] for r in cells])),
+            "median_error_forecast": float(np.median([r["error_forecast"] for r in cells])),
         },
         "results": results,
         "seconds": round(time.perf_counter() - start, 1),
+        "peak_memory_gb": peak_memory_gb(),
     }
     path = save_result("03_drift", "drift", values, seed=SEED)
     plot_drift(results, FIGURES / "drift.png")

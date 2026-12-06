@@ -77,16 +77,24 @@ the 1,848 benign test prompts unless stated otherwise:
   and standard deviation of the scores after it, give a predicted ratio R̂. The
   error is |log R − log R̂|, and a prediction within a factor of 1.5 counts as
   explained, as in the preprint. The translation-only model moves the mean
-  alone.
+  alone. The forecast is the same model with the mean and standard deviation
+  measured on the benign validation prompts instead: it needs only stored
+  benign prompts, so it can be computed before an update is deployed.
 - d: the change in the mean hidden state of these prompts, divided by the
   probe's per-channel standard deviations. The mean score moves by exactly
   wᵀd, where w is the probe's weight vector, and the cosine between w and d
   measures how much of the drift lies along the direction the probe reads.
 - The TPR at T on the 2,070 test injections, the false-positive rate on the
-  hard-benign prompts, the AUROC of the frozen probe, and the AUROC of a probe
-  fitted again on the updated hidden states.
-- The threshold re-set: T recomputed on the benign validation prompts scored by
-  the updated model, which needs only the stored benign prompts, no new labels.
+  hard-benign prompts, and the AUROC.
+- Three ways to run the guardrail after the update: keep T frozen; re-set T to
+  1% false positives on the benign validation prompts scored by the updated
+  model, which needs only the stored benign prompts, no labels; or fit the
+  probe again on the updated hidden states and set its threshold the same way,
+  which needs labelled training prompts.
+- By obfuscation type (PIDS-Bench marks every prompt as plain or as one of
+  seven obfuscations, such as ROT13 or Base64 wrapping): how far the benign
+  test scores move, which benign validation prompts sit above the re-set
+  threshold, and the threshold re-set on the plain validation prompts alone.
 
 ## Code
 
@@ -94,9 +102,9 @@ the 1,848 benign test prompts unless stated otherwise:
 | --- | --- |
 | `lora.py` | LoRA written out: a frozen linear layer plus a trainable low-rank update, added to the attention and MLP projections of every block, and folded back into the weights after training. |
 | `finetune.py` | Builds the two corpora, fine-tunes GPT-2 small with LoRA, and saves the adapters after 25, 100 and 400 steps and the losses in `results/finetune.json` and `figures/finetune.png`. |
-| `decompose.py` | Fits the Stage 2 probes again, scores every prompt with each updated model, and saves R, the two predictions of it, the mean shift and wᵀd, the TPR, both AUROCs and the re-set threshold for every layer and dose in `results/drift.json` and `figures/drift.png`. |
+| `decompose.py` | Fits the Stage 2 probes again, scores every prompt with each updated model, and saves for every layer and dose: R with its explanations and forecast, the mean shift and wᵀd, the TPR and AUROC, the guardrail with a re-set threshold or a refitted probe, and the breakdown by obfuscation type. Output: `results/drift.json` and `figures/drift.png`. |
 | `test_lora.py`, `test_finetune.py` | Check that LoRA starts exactly at the original model, trains only its factors, keeps its function when merged, reloads from disk and leaves the embeddings alone; and that the fine-tuning corpus excludes every prompt the probes were fitted on, that padding does not change the loss, and that training lowers a held-out loss. |
-| `test_decompose.py` | Checks the floor on the false-positive rate; that the two-moment model is exact when every score is shifted and rescaled the same way, while the translation-only model is not; that the mean score shift equals wᵀd; the norm of a LoRA update; and, on synthetic scores, that no change gives R = 1, while a pure shift raises R, is explained by both models and is undone by re-setting the threshold. |
+| `test_decompose.py` | Checks the floor on the false-positive rate; that the two-moment model is exact when every score is shifted and rescaled the same way, while the translation-only model is not; that the mean score shift equals wᵀd; the norm of a LoRA update; and, on synthetic scores, that no change gives R = 1; that a pure shift raises R, is explained by both models and is undone by re-setting the threshold; that the forecast is exact when every benign score changes the same way; and that a benign subgroup pushed far up fills the top 1% and sets the re-set threshold. |
 
 ## Reproduce
 
@@ -112,7 +120,14 @@ of memory, and its six adapters take about 60 MB in `03_drift/data/`, which git
 ignores. `decompose.py` reads the original model's activations from the Stage 2
 cache and runs all 16,669 Stage 2 prompts through each of the six updated
 models. It keeps their hidden states in memory and caches only the probe
-scores, under 1 MB per model, in `03_drift/data/`.
+scores, under 1 MB per model, in `03_drift/data/`. Its run time and peak memory
+are saved in `results/drift.json`.
+
+Run `probe.py` and `decompose.py` on the same machine. Logistic regression is
+deterministic on one machine but can differ slightly between platforms: probes
+refitted on a Linux machine put their thresholds up to 0.43 away from the
+Mac's, about 0.04 standard deviations of the benign scores, and `decompose.py`
+stops when its probes do not match `probes.json` exactly.
 
 ## Plan
 
