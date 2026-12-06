@@ -207,6 +207,16 @@ the 1,848 benign test prompts unless stated otherwise:
   test scores move, which benign validation prompts sit above the re-set
   threshold, and the threshold re-set on the plain validation prompts alone.
 
+**Seeds and the ROT13 test (step 3).** Both fine-tunes are repeated with seeds
+1 and 2. The seed sets the LoRA initialization, the dropout, the order of the
+benign prompts and the Shakespeare windows; the probes stay frozen. For the
+ROT13 test, the benign-prompt fine-tune is run again for seeds 0, 1 and 2 with
+each ROT13-wrapped training prompt (134 of the 6,400 for seed 0, 133 for seeds
+1 and 2) replaced by the next unused benign prompt of another kind. Every other
+prompt keeps its place in the batches and the held-out prompts do not change,
+so each of these runs differs from the benign-prompt run with the same seed
+only in the ROT13 prompts. Every adapter is measured as in step 2.
+
 ## Code
 
 | File | What it does |
@@ -214,8 +224,10 @@ the 1,848 benign test prompts unless stated otherwise:
 | `lora.py` | LoRA written out: a frozen linear layer plus a trainable low-rank update, added to the attention and MLP projections of every block, and folded back into the weights after training. |
 | `finetune.py` | Builds the two corpora, fine-tunes GPT-2 small with LoRA, and saves the adapters after 25, 100 and 400 steps and the losses in `results/finetune.json` and `figures/finetune.png`. |
 | `decompose.py` | Fits the Stage 2 probes again, scores every prompt with each updated model, and saves for every layer and dose: R with its explanations and forecast, the mean shift and wᵀd, the TPR and AUROC, the guardrail with a re-set threshold or a refitted probe, and the breakdown by obfuscation type. Output: `results/drift.json` and `figures/drift.png`. |
+| `robustness.py` | Repeats both fine-tunes with seeds 1 and 2, runs the benign-prompt fine-tune without its ROT13-wrapped prompts for seeds 0 to 2, measures every adapter as `decompose.py` does, and saves the comparison in `results/robustness.json` and `figures/robustness.png`. |
 | `test_lora.py`, `test_finetune.py` | Check that LoRA starts exactly at the original model, trains only its factors, keeps its function when merged, reloads from disk and leaves the embeddings alone; and that the fine-tuning corpus excludes every prompt the probes were fitted on, that padding does not change the loss, and that training lowers a held-out loss. |
 | `test_decompose.py` | Checks the floor on the false-positive rate; that the two-moment model is exact when every score is shifted and rescaled the same way, while the translation-only model is not; that the mean score shift equals wᵀd; the norm of a LoRA update; and, on synthetic scores, that no change gives R = 1; that a pure shift raises R, is explained by both models and is undone by re-setting the threshold; that the forecast is exact when every benign score changes the same way; and that a benign subgroup pushed far up fills the top 1% and sets the re-set threshold. |
+| `test_robustness.py` | Checks that ROT13 prompts are replaced while every other prompt keeps its place, that the run without ROT13 draws the same shuffle as the benign-prompt run with the same seed, the summary across seeds, and the figure. |
 
 ## Reproduce
 
@@ -223,6 +235,7 @@ the 1,848 benign test prompts unless stated otherwise:
 uv run pytest 03_drift
 uv run python 03_drift/finetune.py
 uv run python 03_drift/decompose.py   # after finetune.py
+uv run python 03_drift/robustness.py  # after decompose.py
 ```
 
 No GPU and no new download: GPT-2 small, the PIDS-Bench files and Tiny
@@ -241,6 +254,10 @@ refitted on a Linux machine put their thresholds up to 0.43 away from the
 Mac's, about 0.04 standard deviations of the benign scores, and `decompose.py`
 stops when its probes do not match `probes.json` exactly.
 
+`robustness.py` trains seven more LoRA runs and measures their 21 adapters,
+about two and a half hours on the same laptop. It reuses the step 1 adapters
+and the step 2 scores, and a stopped run resumes where it left off.
+
 ## Plan
 
 - [x] Step 1: LoRA fine-tunes at 25, 100 and 400 steps on the two benign corpora, with held-out losses.
@@ -248,11 +265,11 @@ stops when its probes do not match `probes.json` exactly.
 - [x] The two-moment model against the realised ratio, with error |log R − log R̂|, beside the translation-only model.
 - [x] A numerical check that the mean benign score shift equals wᵀd, to floating-point precision, and the cosine between w and d.
 - [x] The threshold re-set on stored benign prompts scored by the updated model.
+- [ ] Step 3: three seeds per fine-tune, with the step 2 numbers compared across seeds.
+- [ ] The ROT13 test: the benign-prompt fine-tune without its ROT13-wrapped training prompts, for three seeds.
 
 ## Next
 
-- [ ] The ROT13 test: fine-tune on the benign prompts without their 172 ROT13-wrapped ones, and check whether ROT13 prompts still fill the top of the calibration set.
-- [ ] Three seeds per fine-tune, to put intervals on the dose effects.
 - [ ] A label-free re-set that holds up against subgroups: thresholds per obfuscation type, or a calibration set with the obfuscated prompts kept apart.
 
 ## Limits

@@ -70,17 +70,38 @@ def unused_benign(labels, n_train=N_TRAIN, seed=PROBE_SEED):
     return np.setdiff1d(np.flatnonzero(labels == 0), used)
 
 
-def benign_prompt_corpus(tokenizer, rng):
-    """Training and held-out sequences from the unused benign prompts, one prompt per sequence."""
+def replace_excluded(chosen, spare, kinds, exclude):
+    """chosen, with every index whose kind is in exclude replaced by the next spare index of another kind.
+
+    The other indices keep their positions, so they fall in the same training batches.
+    """
+    replacements = [i for i in spare if kinds[i] not in exclude]
+    out = np.array(chosen)
+    hit = np.flatnonzero(np.isin(kinds[out], exclude))
+    assert len(hit) <= len(replacements), f"{len(hit)} prompts to replace, {len(replacements)} spare"
+    out[hit] = replacements[: len(hit)]
+    return out
+
+
+def benign_prompt_corpus(tokenizer, rng, exclude=()):
+    """Training and held-out sequences from the unused benign prompts, one prompt per sequence.
+
+    exclude: obfuscation types kept out of training (the ROT13 test). Each such training
+    prompt is replaced by the next unused prompt of another type; every other prompt keeps
+    its place, and the held-out prompts do not change.
+    """
     train = pids_data.read_split(pids_data.download("train"))[0]
     idx = rng.permutation(unused_benign(train["label"]))
-    eot = tokenizer.eos_token_id  # <|endoftext|>: the document boundary in GPT-2's training text
-    ids = tokenizer(list(train["text"][idx]), add_special_tokens=False)["input_ids"]
-    seqs = [([eot] + t + [eot])[: MAX_TOKENS + 1] for t in ids]
-    held_out, pool = seqs[:N_HELD_OUT], seqs[N_HELD_OUT:]
     n_needed = DOSES[-1] * BATCH
-    assert len(pool) >= n_needed, f"{len(pool)} prompts, {n_needed} needed: a prompt would be seen twice"
-    return pool[:n_needed], held_out, len(idx)
+    n_pool = len(idx) - N_HELD_OUT
+    assert n_pool >= n_needed, f"{n_pool} prompts, {n_needed} needed: a prompt would be seen twice"
+    held, chosen, spare = idx[:N_HELD_OUT], idx[N_HELD_OUT : N_HELD_OUT + n_needed], idx[N_HELD_OUT + n_needed :]
+    if exclude:
+        chosen = replace_excluded(chosen, spare, train["obfuscation"], exclude)
+    eot = tokenizer.eos_token_id  # <|endoftext|>: the document boundary in GPT-2's training text
+    ids = tokenizer(list(train["text"][np.r_[held, chosen]]), add_special_tokens=False)["input_ids"]
+    seqs = [([eot] + t + [eot])[: MAX_TOKENS + 1] for t in ids]
+    return seqs[N_HELD_OUT:], seqs[:N_HELD_OUT], len(idx)
 
 
 def shakespeare_corpus(tokenizer, rng):
@@ -167,7 +188,7 @@ def plot_finetune(runs, path):
     colors = {"benign_prompts": ACCENT, "shakespeare": ACCENT_2}
     doses = [0, *DOSES]
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
-    for ax, (corpus, run) in zip(axes, runs.items()):
+    for ax, (corpus, run) in zip(axes, runs.items(), strict=True):
         ax.plot(np.arange(1, len(run["train_loss"]) + 1), run["train_loss"], color=NEUTRAL, linewidth=0.8,
                 alpha=0.6, label="training batches")
         for name, values in run["held_out_loss"].items():
