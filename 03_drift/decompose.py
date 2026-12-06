@@ -342,9 +342,9 @@ def gap_to_stage2(thresholds):
     return max(abs(T - r["threshold"]) for T, r in zip(thresholds, stage2, strict=True))
 
 
-def main():
-    start = time.perf_counter()
-    finetune = json.loads((RESULTS / "finetune.json").read_text())["values"]
+def frozen_probes():
+    """What every measurement shares: the prompt sets, the Stage 2 probes fitted again, their frozen
+    thresholds and their scores on the original GPT-2. Stops if the probes are not Stage 2's."""
     sets, _, _ = load_sets()
     tokenizer = gpt2_tokenizer()
     base, _ = all_states(sets, tokenizer, load_gpt2(), GPT2_NAME, "activations")  # Stage 2's cache
@@ -360,34 +360,49 @@ def main():
     assert gap < 1e-9, f"the refitted probes differ from Stage 2's (threshold gap {gap})"
 
     neg = sets["test"]["label"] == 0
-    neg_mean_before = base["test"]["mean"][neg].mean(0, dtype=np.float64)  # (L, C), summed in double precision
-    del base  # 1.3 GB that is no longer needed
-    scales = np.stack([p[0].scale_ for p in probes])  # (L, C)
-    key_base = probe_fingerprint(probes) + "".join(texts_digest(cols["text"]) for cols in sets.values())
+    return {
+        "sets": sets, "tokenizer": tokenizer, "ev": ev, "probes": probes, "before": before,
+        "thresholds": thresholds, "threshold_gap": gap,
+        "neg_mean_before": base["test"]["mean"][neg].mean(0, dtype=np.float64),  # (L, C), in double precision
+        "scales": np.stack([p[0].scale_ for p in probes]),  # (L, C)
+        "key_base": probe_fingerprint(probes) + "".join(texts_digest(cols["text"]) for cols in sets.values()),
+    }
 
+
+def measure(shared, path, sha):
+    """Every layer's measurements for one adapter file, which must have the SHA-256 recorded when it was saved."""
+    assert sha256(path) == sha, f"{path} is not the adapter that was saved"
+    after = scores_after(path, shared["sets"], shared["tokenizer"], shared["probes"], shared["neg_mean_before"],
+                         shared["scales"], shared["key_base"] + sha + SCORES_VERSION)
+    rows = []
+    for k, probe in enumerate(shared["probes"]):
+        layer_after = {key: after[key][k] for key in after}
+        layer_after.update({name: after[f"scores_{name}"][k] for name in EVAL_SETS})
+        rows.append(layer_metrics(probe, {name: shared["before"][name][k] for name in EVAL_SETS}, layer_after,
+                                  shared["thresholds"][k], shared["ev"]))
+    return {"update_norm": update_norm(torch.load(path, weights_only=True), LORA_ALPHA / RANK), "layers": rows}
+
+
+def describe(rows):
+    """One line on an adapter's measurements, for the progress log."""
+    worst = max(rows[1:], key=lambda r: abs(np.log(r["R"])))
+    return (f"  largest |log R| at block {rows.index(worst)}: R = {worst['R']:.2f}; two-moment R̂ = "
+            f"{worst['R_two_moment']:.2f}; lowest TPR with T re-set: {min(r['tpr_after_reset'] for r in rows):.3f}")
+
+
+def main():
+    start = time.perf_counter()
+    finetune = json.loads((RESULTS / "finetune.json").read_text())["values"]
+    shared = frozen_probes()
     results = {}
     for corpus, run in finetune["runs"].items():
         results[corpus] = {}
         for dose, adapter in run["adapters"].items():
-            path = DATA / adapter["file"]
-            assert sha256(path) == adapter["sha256"], f"{path} is not the adapter finetune.py saved"
             print(f"{CORPORA[corpus]}, {dose} steps ...", flush=True)
             t0 = time.perf_counter()
-            after = scores_after(path, sets, tokenizer, probes, neg_mean_before, scales,
-                                 key_base + adapter["sha256"] + SCORES_VERSION)
-            rows = []
-            for k in range(n_layers):
-                layer_after = {key: after[key][k] for key in after}
-                layer_after.update({name: after[f"scores_{name}"][k] for name in EVAL_SETS})
-                rows.append(layer_metrics(probes[k], {name: before[name][k] for name in EVAL_SETS}, layer_after,
-                                          thresholds[k], ev))
-            state = torch.load(path, weights_only=True)
-            results[corpus][dose] = {"update_norm": update_norm(state, LORA_ALPHA / RANK), "layers": rows,
+            results[corpus][dose] = {**measure(shared, DATA / adapter["file"], adapter["sha256"]),
                                      "seconds": round(time.perf_counter() - t0, 1)}
-            worst = max(rows[1:], key=lambda r: abs(np.log(r["R"])))
-            print(f"  largest |log R| at block {rows.index(worst)}: R = {worst['R']:.2f}; "
-                  f"two-moment R̂ = {worst['R_two_moment']:.2f}; lowest TPR with T re-set: "
-                  f"{min(r['tpr_after_reset'] for r in rows):.3f}", flush=True)
+            print(describe(results[corpus][dose]["layers"]), flush=True)
 
     layer0 = [d["layers"][0] for run in results.values() for d in run.values()]
     largest_layer0_shift = max(abs(r["mean_shift"]) for r in layer0)
@@ -402,7 +417,7 @@ def main():
             "within": WITHIN, "damaged": DAMAGED,
         },
         "checks": {
-            "largest_threshold_gap_to_stage2": gap,
+            "largest_threshold_gap_to_stage2": shared["threshold_gap"],
             "largest_gap_mean_shift_vs_wTd": max(abs(r["mean_shift"] - r["wTd"]) for r in cells),
             "largest_mean_shift_at_the_embeddings": largest_layer0_shift,
         },
