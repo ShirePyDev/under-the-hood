@@ -40,12 +40,14 @@ HERE = Path(__file__).resolve().parent
 STAGE2_RESULTS = HERE.parent / "02_probe_gpt2" / "results" / "probes.json"
 
 
-def held_out_rates(s_val, s_test, test, kind, resamples):
+def held_out_rates(s_val, s_test, test, kind, resamples, val_kinds):
     """Rates at T, frozen at ALPHA on the benign validation scores, on the test prompts of one obfuscation type.
 
     test: the test columns ("label", "obfuscation"). resamples: family bootstrap index arrays over the test
     prompts of that type; T stays fixed in every resample. test_fpr and tpr_plain cover all benign test
-    prompts and the plain injections, which leaving one type out should barely change.
+    prompts and the plain injections, which leaving one type out should barely change. val_kinds: the
+    obfuscation type of each benign validation prompt, to count how many prompts of this type sit at or
+    above T, where they set its value.
     """
     T = threshold_at_fpr(s_val, ALPHA)
     y, kinds = test["label"], test["obfuscation"]
@@ -59,6 +61,8 @@ def held_out_rates(s_val, s_test, test, kind, resamples):
         "auroc": float(roc_auc_score(yk, s)),
         "test_fpr": float(np.mean(s_test[y == 0] >= T)),
         "tpr_plain": float(np.mean(s_test[(kinds == "none") & (y == 1)] >= T)),
+        "val_at_or_above": int(np.sum(s_val >= T)),
+        "val_at_or_above_of_type": int(np.sum((s_val >= T) & (val_kinds == kind))),
     }
 
 
@@ -70,7 +74,8 @@ def stage2_gaps(probe_thresholds, tfidf_threshold):
 
 
 def plot_holdout(results, path):
-    """For each type, the true-positive rate at T against the layer read, with the type in or out of training."""
+    """For each type, against the layer read: injections of that type caught at T (solid) and benign prompts of
+    that type flagged at T (dotted), with the type in or out of training."""
     fig, axes = plt.subplots(2, 4, figsize=(13, 6.8), sharey=True)
     series = (("seen", ACCENT, "probe, type in training"), ("unseen", ACCENT_2, "probe, type held out"))
     for ax, (kind, r) in zip(axes.flat, results.items(), strict=False):  # 8 panels, 7 types
@@ -79,13 +84,16 @@ def plot_holdout(results, path):
             low, high = np.array([row[condition]["tpr_ci"] for row in r["probe"]]).T
             ax.fill_between(layers, low, high, color=color, alpha=0.15, linewidth=0)
             ax.plot(layers, [row[condition]["tpr"] for row in r["probe"]], color=color, linewidth=2, marker="o",
-                    markersize=3, label=label)
-        ax.axhline(r["tfidf"]["seen"]["tpr"], color=NEUTRAL, linewidth=1.3, label="TF-IDF, type in training")
+                    markersize=3, label=f"{label}: injections caught")
+            ax.plot(layers, [row[condition]["fpr"] for row in r["probe"]], color=color, linewidth=1.4, linestyle=":",
+                    label=f"{label}: benign flagged")
+        ax.axhline(r["tfidf"]["seen"]["tpr"], color=NEUTRAL, linewidth=1.3,
+                   label="TF-IDF, type in training: injections caught")
         ax.axhline(r["tfidf"]["unseen"]["tpr"], color=NEUTRAL, linewidth=1.3, linestyle="--",
-                   label="TF-IDF, type held out")
-        ax.axhline(r["length"]["tpr"], color=NEUTRAL, linewidth=1, linestyle=":", label="length in tokens")
-        ax.set_title(f"{kind} ({r['n_test']['injection']} test injections)", loc="left", color=INK, fontsize=10,
-                     fontweight="bold")
+                   label="TF-IDF, type held out: injections caught")
+        ax.set_title(kind, loc="left", color=INK, fontsize=10, fontweight="bold", pad=16)
+        ax.text(0, 1.02, f"{r['n_test']['injection']} injections, {r['n_test']['benign']} benign in test",
+                transform=ax.transAxes, color=INK_2, fontsize=8.5)
         ax.set_ylim(0, 1.02)
         ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
         ax.set_xticks(layers[::2], ["emb"] + [str(k) for k in layers[2::2]])
@@ -93,12 +101,12 @@ def plot_holdout(results, path):
     handles, labels = axes.flat[0].get_legend_handles_labels()
     for ax in axes.flat[len(results):]:
         ax.axis("off")
-    axes.flat[-1].legend(handles, labels, loc="center left", frameon=False, fontsize=9, labelcolor=INK)
+    axes.flat[-1].legend(handles, labels, loc="center left", frameon=False, fontsize=8.5, labelcolor=INK)
     fig.suptitle("Stage 4: injections caught when their obfuscation type was left out of training", x=0.012,
                  y=0.985, ha="left", color=INK, fontsize=13, fontweight="bold")
-    fig.text(0.012, 0.015, f"True-positive rate within each type at T, frozen at {ALPHA:.0%} false positives on all "
-             "benign validation prompts. x: residual stream after block. Bands: 95% bootstrap intervals over "
-             "seed families.", color=INK_2, fontsize=8.5)
+    fig.text(0.012, 0.015, f"Rates within each type at T, frozen at {ALPHA:.0%} false positives on all benign "
+             "validation prompts. x: residual stream after block. Bands: 95% bootstrap intervals over seed "
+             "families, for injections caught.", color=INK_2, fontsize=8.5)
     fig.tight_layout(rect=(0, 0.04, 1, 0.95))
     save(fig, path)
 
@@ -110,6 +118,7 @@ def main():
     train, test = sets["train"], sets["test"]
     n_layers = states["train"]["mean"].shape[1]
     texts = {name: sets[name]["text"] for name in ("train", "val_benign", "test")}
+    val_kinds = sets["val_benign"]["obfuscation"]
 
     def probe_scores(keep, k):
         probe = fit_probe(states["train"]["mean"][keep, k], train["label"][keep])
@@ -134,7 +143,7 @@ def main():
         resamples = family_resamples(test["family"][m], N_BOOT, SEED)
 
         def rate(scores, kind=kind, resamples=resamples):
-            return held_out_rates(*scores, test, kind, resamples)
+            return held_out_rates(*scores, test, kind, resamples, val_kinds)
 
         probe_rows = [{"layer": k, "seen": rate(seen["probe"][k]), "unseen": rate(probe_scores(keep, k))}
                       for k in range(n_layers)]
@@ -151,6 +160,8 @@ def main():
         print(f"{kind:20s} TPR at T, block {best['layer']:2d}: {best['seen']['tpr']:6.1%} in training, "
               f"{best['unseen']['tpr']:6.1%} held out | TF-IDF {results[kind]['tfidf']['seen']['tpr']:6.1%} "
               f"-> {results[kind]['tfidf']['unseen']['tpr']:6.1%}", flush=True)
+        top = [row["unseen"]["val_at_or_above_of_type"] for row in probe_rows]
+        print(f"{'':20s} held out: benign validation prompts of this type at or above T, by layer: {top}", flush=True)
 
     values = {
         "design": {

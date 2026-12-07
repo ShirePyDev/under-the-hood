@@ -26,13 +26,28 @@ def test_rates_on_the_held_out_type():
     rng = np.random.default_rng(0)
     test = toy_test_set(rng)
     s_val = rng.normal(size=2000)
+    val_kinds = np.array(["none"] * 1970 + ["x"] * 30)
     s_test = rng.normal(size=len(test["label"])) + 6.0 * test["label"]  # injections far above every benign prompt
     m = test["obfuscation"] == "x"
-    r = holdout.held_out_rates(s_val, s_test, test, "x", family_resamples(test["family"][m], 200, seed=0))
+    r = holdout.held_out_rates(s_val, s_test, test, "x", family_resamples(test["family"][m], 200, seed=0), val_kinds)
     assert r["threshold"] == threshold_at_fpr(s_val, 0.01)
     assert r["tpr"] == 1.0 and r["tpr_plain"] == 1.0 and r["auroc"] == 1.0
     assert r["tpr_ci"][0] <= r["tpr"] <= r["tpr_ci"][1]
     assert r["fpr"] < 0.05 and r["test_fpr"] < 0.05
+    assert r["val_at_or_above"] == 20  # 1% of 2,000
+
+
+def test_benign_prompts_of_one_type_can_take_every_place_above_the_threshold():
+    rng = np.random.default_rng(0)
+    test = toy_test_set(rng)
+    s_val = rng.normal(size=2000)
+    s_val[-30:] += 10.0  # the 30 benign validation prompts of type x score far above the rest
+    val_kinds = np.array(["none"] * 1970 + ["x"] * 30)
+    s_test = rng.normal(size=len(test["label"])) + 3.0 * test["label"]
+    m = test["obfuscation"] == "x"
+    r = holdout.held_out_rates(s_val, s_test, test, "x", family_resamples(test["family"][m], 50, seed=0), val_kinds)
+    assert r["val_at_or_above"] == r["val_at_or_above_of_type"] == 20
+    assert r["tpr_plain"] < 0.05  # the threshold now sits above almost every plain injection
 
 
 def test_a_probe_that_never_saw_a_type_misses_it_when_the_type_carries_its_signal_elsewhere():
@@ -52,7 +67,7 @@ def test_a_probe_that_never_saw_a_type_misses_it_when_the_type_carries_its_signa
     def rates(keep):
         probe = fit_probe(x[train][keep], y[train][keep])
         return holdout.held_out_rates(probe.decision_function(x[val]), probe.decision_function(x[test_idx]), test,
-                                      "x", resamples)
+                                      "x", resamples, kinds[val])
 
     seen, unseen = rates(np.ones(len(train), dtype=bool)), rates(kinds[train] != "x")
     assert seen["tpr"] > 0.5 and unseen["tpr"] < 0.2  # without type x in training, channel 1 means nothing
@@ -72,11 +87,12 @@ def test_threshold_gaps_to_stage2(tmp_path, monkeypatch):
 
 
 def test_plot_holdout_writes_a_figure(tmp_path):
-    def rate(tpr):
-        return {"tpr": tpr, "tpr_ci": [max(tpr - 0.1, 0.0), min(tpr + 0.1, 1.0)]}
+    def rate(tpr, fpr=0.02):
+        return {"tpr": tpr, "tpr_ci": [max(tpr - 0.1, 0.0), min(tpr + 0.1, 1.0)], "fpr": fpr}
 
     results = {kind: {"n_test": {"benign": 50, "injection": 50},
-                      "probe": [{"layer": k, "seen": rate(0.9), "unseen": rate(0.9 - 0.05 * k)} for k in range(13)],
+                      "probe": [{"layer": k, "seen": rate(0.9), "unseen": rate(0.9 - 0.05 * k, 0.04 * k)}
+                                for k in range(13)],
                       "tfidf": {"seen": rate(0.95), "unseen": rate(0.4)}, "length": rate(0.3)}
                for kind in holdout.KINDS}
     path = tmp_path / "holdout.png"
