@@ -73,6 +73,20 @@ prompts from the fine-tuning data brings it back to 78% to 80%.
 
 ![Stage 3: the false-positive-rate ratio per layer after each LoRA update, the two-moment model against the realised ratio, and the detection rate after the largest update with a re-set threshold or a refitted probe](03_drift/figures/drift.png)
 
+**Stage 4: obfuscated inputs (step 1 of 2).** Each of PIDS-Bench's seven
+obfuscation types is left out of the probes' training in turn. Light
+disguises carry over: a probe that never saw homoglyph, spacing-jitter or
+zero-width prompts catches about as many of them as the Stage 2 probe, and so
+does TF-IDF. The two encodings do not. Without Base64 or ROT13 in training,
+the probe cannot tell their harmless prompts from their injections (AUROC 0.20
+to 0.84 and 0.40 to 0.74 within the type), and their harmless validation
+prompts take 12 to 19 and 9 to 18 of the 19 places above the 1% threshold.
+Detection of plain injections then falls by up to 26 and 36 points while the
+false-positive rate stays near 1%: the Stage 3 failure, with a different
+cause. [Details](04_obfuscation/)
+
+![Stage 4: for each obfuscation type, injections caught and benign prompts flagged at the frozen threshold, by layer, for the probe fitted with and without that type](04_obfuscation/figures/holdout.png)
+
 ## Stages
 
 | Stage | Question | Status |
