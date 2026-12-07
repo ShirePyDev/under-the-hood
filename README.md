@@ -81,7 +81,7 @@ prompts from the fine-tuning data brings it back to 78% to 80%.
 | [01 Build GPT](01_build_gpt/) | What computation produces the hidden state that a probe reads? | Done |
 | [02 Probe GPT-2](02_probe_gpt2/) | Which layers separate prompt injections from benign prompts, and does a probe read more than wording and length? | Done |
 | [03 Drift](03_drift/) | When fine-tuning moves the hidden states, how much of the score change is offset, scale, or lost separation? | Done |
-| 04 Obfuscated inputs | Do the character-level obfuscations from PIDS-Bench get prompt injections past an activation probe, and how does the probe compare with text detectors? | Planned |
+| [04 Obfuscated inputs](04_obfuscation/) | Does a probe catch an obfuscation it was never trained on, and is it reading the disguised text or a fixed line the obfuscation adds? | In progress |
 
 Each stage folder has its own README: the question, the setup, the results,
 the code and what to read.
@@ -91,6 +91,7 @@ the code and what to read.
 01_build_gpt/   Stage 1: GPT-2 in PyTorch, training, check against Hugging Face, logit lens
 02_probe_gpt2/  Stage 2: PIDS-Bench data, GPT-2 activations, probes and references
 03_drift/       Stage 3: LoRA written out, fine-tunes of GPT-2 small, what they do to the Stage 2 probes
+04_obfuscation/ Stage 4: each obfuscation type left out of training, and what the probe reads in obfuscated prompts
 lab/            shared helpers: result logging, figure style, thresholds and rates, checked downloads
 reading/        the papers behind each stage
 ```
