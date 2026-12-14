@@ -1,5 +1,7 @@
 # Under the Hood
 
+[![ci](https://github.com/ShirePyDev/under-the-hood/actions/workflows/ci.yml/badge.svg)](https://github.com/ShirePyDev/under-the-hood/actions/workflows/ci.yml)
+
 What does an activation-probe guardrail read inside a language model, and why
 can it fail when the model changes? This repository rebuilds each part of that
 question from scratch, at small scale, so that every step can be inspected.
